@@ -31,8 +31,10 @@ jobs:
       # No dependencies to install -- the test harness and the packer are both
       # plain Node against the standard library.
 
+      # --release: main is what gets released, so the version needs its
+      # what's-new card (addon/lib/whatsNew.js) by now.
       - name: Version gate
-        run: npm run check-version
+        run: npm run check-version -- --release
 
       - name: Tests
         run: npm test

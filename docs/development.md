@@ -446,7 +446,10 @@ below); `npm run verify` names the exact URL if it is wrong.
 Add the release's highlights to `NOTES` in `addon/lib/whatsNew.js`, in English and German: a
 line or two each, from the release notes. After an update, the next graph tab that opens shows
 them in a card with a link to the full release, until it is dismissed. The card lists every noted
-version newer than the last one the profile ran, so a version without an entry adds nothing.
+version newer than the last one the profile ran. A release with nothing to say gets an entry with
+empty lists. CI on `main` runs the version gate with `--release`, which fails when the version has
+no entry at all, so a release can't go out without a decision; `npm run verify` on `dev` only
+prints a reminder, because not every version bump is released.
 Detection is the `lastSeenVersion` pref and not bootstrap's `reason`: Zotero passes
 `ADDON_INSTALL` for an update it installs while running, and `APP_STARTUP` for one applied at
 restart. A new install seeds the pref and shows nothing. So does a profile updating from 0.80.0

@@ -13573,27 +13573,41 @@ check('the what\'s-new card shows after an update, not on a new install, and onl
 	for (const n of whatsNew.NOTES) {
 		if (!/^\d+\.\d+\.\d+$/.test(n.version)) throw new Error('note version ' + n.version);
 		if (Services.vc.compare(n.version, manifest.version) > 0) throw new Error(n.version + ' is ahead of the manifest');
-		for (const code of require_('./lib/l10n.js').LOCALES) {
-			if (!Array.isArray(n[code]) || !n[code].length) throw new Error(n.version + ' has no ' + code + ' notes');
-		}
+		// Every locale, and all of them empty or none: empty is "no card", a
+		// decision about the release, not a translation still to come.
+		const empty = require_('./lib/l10n.js').LOCALES.map(code => {
+			if (!Array.isArray(n[code])) throw new Error(n.version + ' has no ' + code + ' list');
+			return n[code].length === 0;
+		});
+		if (new Set(empty).size > 1) throw new Error(n.version + ' is empty in some locales only');
 	}
 
-	whatsNew.start('0.81.0');
-	if (prefs.get(KEY) !== '0.81.0') throw new Error('a new install was not seeded');
-	if (whatsNew.pending('en-US') !== null) throw new Error('a new install was shown the card');
+	// A made-up pair: an older version with notes, and a newer one on purpose without.
+	whatsNew.NOTES.push({ version: '0.0.2', 'en-US': [], 'de-DE': [] },
+		{ version: '0.0.1', 'en-US': ['One.'], 'de-DE': ['Eins.'] });
+	try {
+		whatsNew.start('0.0.2');
+		if (prefs.get(KEY) !== '0.0.2') throw new Error('a new install was not seeded');
+		if (whatsNew.pending('en-US') !== null) throw new Error('a new install was shown the card');
 
-	prefs.set(KEY, '0.80.0');
-	whatsNew.start('0.81.0');
-	const news = whatsNew.pending('de-DE');
-	if (!news || news.version !== '0.81.0') throw new Error('no card after an update: ' + JSON.stringify(news));
-	if (news.url !== 'https://github.com/Jajaho/zotero-citation-graph/releases/tag/v0.81.0') throw new Error(news.url);
-	if (!/^Nach einem Update/.test(news.versions[0].items[0])) throw new Error('not in German: ' + news.versions[0].items[0]);
-	if (whatsNew.pending('fr-FR').versions[0].items[0] !== whatsNew.NOTES.find(n => n.version === '0.81.0')['en-US'][0]) {
-		throw new Error('a locale without notes did not fall back to en-US');
+		prefs.set(KEY, '0.0.0');
+		const news = whatsNew.pending('de-DE');
+		if (!news || news.version !== '0.0.2') throw new Error('no card after an update: ' + JSON.stringify(news));
+		if (news.versions.map(v => v.version).join() !== '0.0.1') throw new Error('an empty entry made the card: ' + JSON.stringify(news));
+		if (news.url !== 'https://github.com/Jajaho/zotero-citation-graph/releases/tag/v0.0.1') throw new Error(news.url);
+		if (news.versions[0].items[0] !== 'Eins.') throw new Error('not in German: ' + news.versions[0].items[0]);
+		if (whatsNew.pending('fr-FR').versions[0].items[0] !== 'One.') throw new Error('a locale without notes did not fall back to en-US');
+
+		prefs.set(KEY, '0.0.1');
+		if (whatsNew.pending('en-US') !== null) throw new Error('an empty entry alone made the card');
+
+		prefs.set(KEY, '0.0.0');
+		whatsNew.markSeen();
+		if (whatsNew.pending('en-US') !== null) throw new Error('the card outlived its dismissal');
 	}
-
-	whatsNew.markSeen();
-	if (whatsNew.pending('en-US') !== null) throw new Error('the card outlived its dismissal');
+	finally {
+		whatsNew.NOTES.splice(-2);
+	}
 
 	const html = fs.readFileSync(path.join(addonDir, 'content/graph.html'), 'utf8');
 	if (!/<div id="news"[^>]*hidden="hidden"/.test(html)) throw new Error('the card is on screen before anything asked for it');

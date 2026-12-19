@@ -11,6 +11,7 @@
  * Usage:
  *   node tools/check-version.js              # the two files must agree
  *   node tools/check-version.js --tag v1.2.3 # ...and the tag must name them
+ *   node tools/check-version.js --release    # ...and there is a what's-new card
  */
 
 const fs = require('fs');
@@ -25,8 +26,13 @@ const VERSION_RE = /^\d+\.\d+\.\d+$/;
 /**
  * Reads the version from both files. With { assert: true } a disagreement,
  * a malformed version, or a missing field throws instead of returning.
+ *
+ * With { release: true }, which a tag implies, the version must also have an
+ * entry in NOTES in addon/lib/whatsNew.js: the card users see after updating
+ * to it. An entry with empty lists is a release that shows no card on purpose.
+ * Without it, a missing entry is only a reminder in `reminders`.
  */
-function readVersions({ assert = false, tag = null } = {}) {
+function readVersions({ assert = false, tag = null, release = !!tag } = {}) {
 	const pkgPath = path.join(root, 'package.json');
 	const manifestPath = path.join(root, 'addon', 'manifest.json');
 
@@ -85,10 +91,17 @@ function readVersions({ assert = false, tag = null } = {}) {
 		}
 	}
 
+	const reminders = [];
+	const { NOTES } = require(path.join(root, 'addon', 'lib', 'whatsNew.js'));
+	if (manifest.version && !NOTES.some(n => n.version === manifest.version)) {
+		(release ? problems : reminders).push(`no what's-new card for ${manifest.version}: add an entry to NOTES in `
+			+ 'addon/lib/whatsNew.js, with empty lists to show none');
+	}
+
 	if (assert && problems.length) {
 		throw new Error(problems.join('\n  - '));
 	}
-	return { version: manifest.version, pkg: pkg.version, manifest: manifest.version, problems };
+	return { version: manifest.version, pkg: pkg.version, manifest: manifest.version, problems, reminders };
 }
 
 /**
@@ -147,7 +160,8 @@ if (require.main === module) {
 	const tagIdx = argv.indexOf('--tag');
 	const tag = tagIdx === -1 ? null : argv[tagIdx + 1];
 
-	const { version, problems } = readVersions({ tag });
+	const { version, problems, reminders } = readVersions({ tag, release: !!tag || argv.includes('--release') });
+	for (const r of reminders) console.log('reminder: ' + r);
 	if (problems.length) {
 		console.error('version check failed:\n  - ' + problems.join('\n  - '));
 		process.exit(1);

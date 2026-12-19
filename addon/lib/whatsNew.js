@@ -22,12 +22,13 @@ const RELEASES = 'https://github.com/Jajaho/zotero-citation-graph/releases';
 /**
  * A few lines per released version, newest first: the highlights from that
  * version's GitHub release, which the card links to for the rest. A version
- * with no entry shows nothing, so a patch nobody needs to hear about gets
- * none. A locale missing from an entry falls back to en-US.
+ * with empty lists shows nothing: CI on main fails a version with no entry at
+ * all (tools/check-version.js --release), so a release cannot go out without
+ * someone deciding. A locale missing from an entry falls back to en-US.
  */
 const NOTES = [
 	{
-		version: '0.81.0',
+		version: '0.81.1',
 		'en-US': [
 			'After an update, a card like this one shows what changed, the next time a graph opens.',
 		],
@@ -52,7 +53,8 @@ function start(version) {
 function pending(locale) {
 	let seen = Zotero.Prefs.get(PREF);
 	if (!_version || !seen) return null;
-	let news = NOTES.filter(n => Services.vc.compare(n.version, seen) > 0
+	let news = NOTES.filter(n => n['en-US'].length
+		&& Services.vc.compare(n.version, seen) > 0
 		&& Services.vc.compare(n.version, _version) <= 0);
 	if (!news.length) return null;
 	return {
