@@ -10,6 +10,7 @@ let tabContext = require('./tabContext.js');
 let nodeMenu = require('./nodeMenu.js');
 let prefsPane = require('./prefsPane.js');
 let l10n = require('./l10n.js');
+let whatsNew = require('./whatsNew.js');
 let trace = require('./trace.js');
 let report = require('./report.js');
 
@@ -75,6 +76,8 @@ module.exports = {
 
 	async startup(config) {
 		_config = config;
+		// Before any tab is restored: a graph page asks it what to show.
+		whatsNew.start(config.version);
 		// A start with no reason given is taken for Zotero's own, as every
 		// start was before the reason was asked for.
 		_appStartup = config.reason == null || config.reason === REASON_APP_STARTUP;

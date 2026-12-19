@@ -890,6 +890,11 @@
 	let elQuotaKey = el('quota-key');
 	let elQuotaContinue = el('quota-continue');
 	let elQuotaDismiss = el('quota-dismiss');
+	let elNews = el('news');
+	let elNewsTitle = el('news-title');
+	let elNewsBody = el('news-body');
+	let elNewsFull = el('news-full');
+	let elNewsDismiss = el('news-dismiss');
 	// The scenes a build is watched by, and the line that goes with each --
 	// see playScenes().
 	let elScenes = Array.from(elProgress.querySelectorAll('#progress-stage > .scene'));
@@ -1412,6 +1417,63 @@
 		else if (e.key === 'Escape') {
 			e.stopPropagation();
 			dismissQuota();
+		}
+	});
+
+	/**
+	 * What changed since the version this profile last ran -- see
+	 * lib/whatsNew.js. Chrome sends { version, url, versions: [{ version,
+	 * items }] } when a page loads after an update, and a bare `null` once the
+	 * card is dismissed in any tab. Dismissing is chrome's to keep, since this
+	 * page has no prefs; the link is chrome's to open, since it cannot open a
+	 * browser.
+	 */
+	let newsURL = null;
+
+	window.zgSetNews = function (json) {
+		let news;
+		try {
+			news = JSON.parse(json);
+		}
+		catch (e) {
+			return;
+		}
+		let on = !!news && Array.isArray(news.versions);
+		elNews.hidden = !on;
+		if (!on) return;
+		newsURL = news.url;
+		elNewsTitle.textContent = t('news-title', { version: news.version });
+		elNewsBody.textContent = '';
+		for (let v of news.versions) {
+			if (news.versions.length > 1) {
+				let h = document.createElement('h3');
+				h.textContent = v.version;
+				elNewsBody.append(h);
+			}
+			let ul = document.createElement('ul');
+			for (let item of v.items) {
+				let li = document.createElement('li');
+				li.textContent = item;
+				ul.append(li);
+			}
+			elNewsBody.append(ul);
+		}
+	};
+
+	function dismissNews() {
+		elNews.hidden = true;
+		emit({ type: 'news-dismiss' });
+	}
+
+	elNewsFull.addEventListener('click', () => {
+		emit({ type: 'open-url', url: newsURL });
+		dismissNews();
+	});
+	elNewsDismiss.addEventListener('click', dismissNews);
+	elNews.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') {
+			e.stopPropagation();
+			dismissNews();
 		}
 	});
 

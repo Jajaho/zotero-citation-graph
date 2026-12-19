@@ -26,6 +26,7 @@ let nodeMenu = require('./nodeMenu.js');
 let searchPane = require('./searchPane.js');
 let exportFile = require('./exportFile.js');
 let l10n = require('./l10n.js');
+let whatsNew = require('./whatsNew.js');
 let trace = require('./trace.js');
 let report = require('./report.js');
 let { normDoi } = require('../citation-graph/core/normalize.js');
@@ -1017,6 +1018,9 @@ async function ready(win, tabID, cw, scope) {
 	// already the tab's -- its filters, its groups, its pins.
 	entry = open_.get(tabID);
 	if (entry) send(entry, 'zgSetView', entry.view || null);
+	// What changed since the last version this profile ran, if anything. After
+	// the listener: the card's buttons answer through it. See lib/whatsNew.js.
+	if (entry) send(entry, 'zgSetNews', whatsNew.pending(l10n.contentBundle().locale));
 }
 
 /**
@@ -1088,6 +1092,12 @@ async function handleMessage(win, tabID, scope, msg) {
 			if (entry) entry.quota = null;
 			break;
 		}
+		// The what's-new card, dismissed in one tab: so in every tab, and for
+		// good. See lib/whatsNew.js.
+		case 'news-dismiss':
+			whatsNew.markSeen();
+			for (let entry of open_.values()) send(entry, 'zgSetNews', null);
+			break;
 		// The page's settings changed -- see snapshotView() in graph.js. Kept
 		// whole: the page always sends all of it, so there is nothing to merge.
 		case 'view': {

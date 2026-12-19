@@ -13552,6 +13552,53 @@ check('the key card says how long the wait is, takes a key, and can be declined'
 	if (!/<button id="quota-continue"[^>]*disabled="disabled"/.test(html)) throw new Error('Continue is live with no key');
 });
 
+/**
+ * The what's-new card after an update (lib/whatsNew.js): nothing on a new
+ * install, every noted version since the stored one after an update, and
+ * nothing again once dismissed.
+ */
+check('the what\'s-new card shows after an update, not on a new install, and only until dismissed', () => {
+	// Gecko's comparator, for the plain MAJOR.MINOR.PATCH versions check-version allows.
+	Services.vc = { compare: (a, b) => {
+		const x = a.split('.').map(Number), y = b.split('.').map(Number);
+		for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+		return 0;
+	} };
+	const prefs = new Map();
+	Zotero.Prefs = { get: k => prefs.get(k) ?? '', set: (k, v) => prefs.set(k, v) };
+	const whatsNew = require_('./lib/whatsNew.js');
+	const KEY = 'zoteroCitationGraph.lastSeenVersion';
+	const manifest = JSON.parse(fs.readFileSync(path.join(addonDir, 'manifest.json'), 'utf8'));
+
+	for (const n of whatsNew.NOTES) {
+		if (!/^\d+\.\d+\.\d+$/.test(n.version)) throw new Error('note version ' + n.version);
+		if (Services.vc.compare(n.version, manifest.version) > 0) throw new Error(n.version + ' is ahead of the manifest');
+		for (const code of require_('./lib/l10n.js').LOCALES) {
+			if (!Array.isArray(n[code]) || !n[code].length) throw new Error(n.version + ' has no ' + code + ' notes');
+		}
+	}
+
+	whatsNew.start('0.81.0');
+	if (prefs.get(KEY) !== '0.81.0') throw new Error('a new install was not seeded');
+	if (whatsNew.pending('en-US') !== null) throw new Error('a new install was shown the card');
+
+	prefs.set(KEY, '0.80.0');
+	whatsNew.start('0.81.0');
+	const news = whatsNew.pending('de-DE');
+	if (!news || news.version !== '0.81.0') throw new Error('no card after an update: ' + JSON.stringify(news));
+	if (news.url !== 'https://github.com/Jajaho/zotero-citation-graph/releases/tag/v0.81.0') throw new Error(news.url);
+	if (!/^Nach einem Update/.test(news.versions[0].items[0])) throw new Error('not in German: ' + news.versions[0].items[0]);
+	if (whatsNew.pending('fr-FR').versions[0].items[0] !== whatsNew.NOTES.find(n => n.version === '0.81.0')['en-US'][0]) {
+		throw new Error('a locale without notes did not fall back to en-US');
+	}
+
+	whatsNew.markSeen();
+	if (whatsNew.pending('en-US') !== null) throw new Error('the card outlived its dismissal');
+
+	const html = fs.readFileSync(path.join(addonDir, 'content/graph.html'), 'utf8');
+	if (!/<div id="news"[^>]*hidden="hidden"/.test(html)) throw new Error('the card is on screen before anything asked for it');
+});
+
 Promise.all(pending).then(() => {
 	console.log('\n' + (failures ? failures + ' FAILURE(S)' : 'all checks passed'));
 	process.exit(failures ? 1 : 0);

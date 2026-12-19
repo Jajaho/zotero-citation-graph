@@ -422,6 +422,10 @@ zotero-citation-graph-openalex-quota-keyed = Das Tageskontingent deines OpenAlex
        *[other] { $hours } Stunden
     } wieder.
 zotero-citation-graph-openalex-key-refused = OpenAlex hat den API-Schlüssel nicht akzeptiert. Prüfe ihn in den Zotero-Einstellungen unter „Zitationsgraph“.
+zotero-citation-graph-news-title = Zitationsgraph wurde auf { $version } aktualisiert
+zotero-citation-graph-news-full = Alle Versionshinweise
+zotero-citation-graph-news-full-hint = Öffnet die Versionshinweise auf GitHub im Browser
+zotero-citation-graph-news-dismiss = Verstanden
 
 
 ## Eine externe Referenz zur Bibliothek hinzufügen.

@@ -966,6 +966,21 @@
 					<button id="quota-dismiss" type="button" data-zg-str="quota-dismiss">Not now</button>
 				</div>
 			</div>
+
+			<!-- What changed since the version this profile last ran, once, after
+			     an update: see lib/whatsNew.js, and zgSetNews in graph.js, which
+			     fills the title and the list. At the foot of the canvas, out of
+			     the way of the status line and the key card at its head. -->
+			<div id="news" role="group" aria-labelledby="news-title" hidden="hidden">
+				<div id="news-title"></div>
+				<div id="news-body"></div>
+				<div id="news-actions">
+					<button id="news-full" type="button" data-zg-str="news-full"
+						data-zg-title="news-full-hint"
+						title="Opens the release notes on GitHub in your browser">Full release notes</button>
+					<button id="news-dismiss" type="button" data-zg-str="news-dismiss">Got it</button>
+				</div>
+			</div>
 		</div>
 	</div>
 

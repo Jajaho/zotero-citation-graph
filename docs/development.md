@@ -441,7 +441,18 @@ third-party notices present.
 
 Bump the version in `package.json`, `addon/manifest.json` and `updates.json` on `dev`. The new
 `updates.json` entry's `update_link` ends in the release asset's name, `.XPI` in upper case (see
-below); `npm run verify` names the exact URL if it is wrong. CI does not run
+below); `npm run verify` names the exact URL if it is wrong.
+
+Add the release's highlights to `NOTES` in `addon/lib/whatsNew.js`, in English and German: a
+line or two each, from the release notes. After an update, the next graph tab that opens shows
+them in a card with a link to the full release, until it is dismissed. The card lists every noted
+version newer than the last one the profile ran, so a version without an entry adds nothing.
+Detection is the `lastSeenVersion` pref and not bootstrap's `reason`: Zotero passes
+`ADDON_INSTALL` for an update it installs while running, and `APP_STARTUP` for one applied at
+restart. A new install seeds the pref and shows nothing. So does a profile updating from 0.80.0
+or earlier, which never stored a version.
+
+CI does not run
 on `dev` by itself, so check it first with **Run workflow** on `dev`. Then bring `main` up to
 `dev` with a fast-forward from your machine:
 

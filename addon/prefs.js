@@ -41,3 +41,8 @@ pref("extensions.zotero.zoteroCitationGraph.paneWidth", 520);
 // not a question a profile that is not being debugged should be paying to have
 // answered. Set it true, do the thing that goes wrong, read the file.
 pref("extensions.zotero.zoteroCitationGraph.trace", false);
+
+// The last version this profile was told about, so that a graph tab can show
+// what changed after an update (lib/whatsNew.js). Empty, never the version
+// itself: Gecko drops a user value equal to the default.
+pref("extensions.zotero.zoteroCitationGraph.lastSeenVersion", "");

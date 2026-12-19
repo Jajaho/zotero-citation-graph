@@ -2744,7 +2744,8 @@ body {
  * paragraph reads well at; the row of controls wraps before the field is
  * squeezed to nothing in a narrow pane.
  */
-#quota {
+#quota,
+#news {
 	position: absolute;
 	top: 38px;
 	left: 10px;
@@ -2762,18 +2763,21 @@ body {
 	color: var(--fill-primary);
 }
 
-#quota-title {
+#quota-title,
+#news-title {
 	font-weight: 600;
 	margin-bottom: 3px;
 }
 
-#quota-body {
+#quota-body,
+#news-body {
 	color: var(--muted);
 	line-height: 1.4;
 	margin-bottom: 8px;
 }
 
-#quota-actions {
+#quota-actions,
+#news-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -2793,8 +2797,9 @@ body {
 	color: var(--fg);
 }
 
-/* And the Rebuild button's, for all three. */
-#quota button {
+/* And the Rebuild button's, for all of them. */
+#quota button,
+#news button {
 	font: inherit;
 	padding: 3px 8px;
 	border: 1px solid var(--color-border);
@@ -2804,12 +2809,35 @@ body {
 	cursor: pointer;
 }
 
-#quota button:hover:not([disabled]) {
+#quota button:hover:not([disabled]),
+#news button:hover {
 	background: var(--zg-input-hover);
 }
 
-#quota button:active:not([disabled]) {
+#quota button:active:not([disabled]),
+#news button:active {
 	background: var(--fill-quarternary);
+}
+
+/*
+ * What changed after an update -- see #news in graph.html. The key card, at
+ * the foot of the canvas instead of under the status line.
+ */
+#news {
+	top: auto;
+	bottom: 10px;
+}
+
+#news-body ul {
+	margin: 0;
+	padding-inline-start: 18px;
+}
+
+/* A version's own heading, only when the card covers more than one. */
+#news-body h3 {
+	font-size: inherit;
+	font-weight: 600;
+	margin: 4px 0 2px;
 }
 
 /* Nothing to continue with until there is a key in the field. */

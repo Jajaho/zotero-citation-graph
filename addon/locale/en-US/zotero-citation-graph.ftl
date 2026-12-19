@@ -536,6 +536,13 @@ zotero-citation-graph-openalex-quota-keyed = Your OpenAlex key's allowance for t
        *[other] { $hours } hours
     }.
 zotero-citation-graph-openalex-key-refused = OpenAlex did not accept the API key. Check it in Zotero's settings, under Citation Graph.
+# The card a graph shows once after an update, listing what changed since the
+# version last run (lib/whatsNew.js). { $version } is the version now running,
+# such as 0.81.0. The list itself is in lib/whatsNew.js, with its translations.
+zotero-citation-graph-news-title = Citation Graph was updated to { $version }
+zotero-citation-graph-news-full = Full release notes
+zotero-citation-graph-news-full-hint = Opens the release notes on GitHub in your browser
+zotero-citation-graph-news-dismiss = Got it
 
 
 ## Adding an outside reference to the library.
