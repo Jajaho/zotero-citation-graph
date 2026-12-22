@@ -55,7 +55,7 @@ Then fear no longer: *Citation Graph for Zotero* is for you.
 ## Requirements
 
 
-- ![Zotero 10–11](https://img.shields.io/badge/Zotero-10%E2%80%9311-CC2936) on Windows, macOS or Linux.
+- [![Zotero 10–11](https://img.shields.io/badge/Zotero-10%E2%80%9311-CC2936)](https://www.zotero.org/download/) on Windows, macOS or Linux.
 - **No network needed** to work with the papers you hold locally. Some additional
   features, such as the OpenAlex strategies, go online and are off by default;
   see [Referencing Strategies](#referencing-strategies).
