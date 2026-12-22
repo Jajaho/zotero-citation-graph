@@ -202,15 +202,15 @@ wire. This is not pedantry — see Part 4.
 
 ### Fetching a name and drawing one are two switches
 
-`query node metadata` decides whether a ghost is *given* a name; `hide outside names`
+**Query node metadata** decides whether a ghost is *given* a name; `hide outside names`
 decides whether the one it has is *drawn* on the canvas. They are deliberately not the same
 question. The first reaches the network and rebuilds nothing; the second reaches
 nothing at all — the panel checkbox is read by the label pass in `placeLabel()`, so
 switching it costs one repaint and no node moves.
 
 It ships **off** -- names drawn -- because an unnamed ghost is a grey dot whose only
-answer is its tooltip. It exists because of the graphs where that trade goes the other way: with
-the lookup off, or past its cap, a ghost falls back to the tail of its DOI, and a
+answer is its tooltip. It exists because of the graphs where that trade goes the other way: before
+the query, or past its cap, a ghost falls back to the tail of its DOI, and a
 collection whose outside references outnumber its papers is then a canvas of
 registrant strings sitting on top of the citekeys you came to read. Taking those
 names out of the label pass hands the room back to the held items, which is half
@@ -260,14 +260,17 @@ Two details that make the global mode readable rather than decorative:
   "not looked up" stays distinguishable from "never cited".
 - **Picking the mode is the request for the data.** The dropdown option used to be disabled until
   `query node metadata` had run, which told the user what they could not have and left them to find the
-  checkbox that would allow it. It now switches the lookup on and runs it. The distinction that
+  control that would allow it. It now runs the query. The distinction that
   matters is that the network is still only ever reached on a deliberate choice — one of two, now,
-  instead of one. Switching `query node metadata` back off drops sizing to `cited here`, and that
-  fallback keys off the checkbox rather than the last payload: while the lookup is in flight the
-  counts are on their way, and the mode the user just picked has to survive the wait.
+  instead of one.
+- **One button, not a switch.** It was a checkbox, and unticking it took the names off again, which
+  nobody needs. Once it has run it reads *Requery node metadata*, with the arrows, and asks OpenAlex
+  again: `fresh` in `runLookup()` writes the metadata cache without reading it, and a request that
+  fails leaves the names that were there. The tab remembers that it was queried (`options.enrich`),
+  so a rebuild names its nodes too, asking only about works the cache does not hold.
 - **The lookup is a phase, not a rebuild.** It is the only scope option that derives nothing: no
   item joins or leaves the collection for it, and no edge is found or lost — it writes names and
-  counts onto nodes that are already on screen. So toggling it runs phase 4 alone, over the build
+  counts onto nodes that are already on screen. So pressing it runs phase 4 alone, over the build
   the tab already holds (`entry.built`), and the renderer sees a payload whose nodes and edges are
   byte-identical to the last one. That is what keeps the layout still: a rebuild opens by pushing
   an empty edge list, which strips every edge off the graph and re-anneals it from nothing over

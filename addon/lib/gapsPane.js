@@ -13,7 +13,7 @@
  * what the question wants.
  *
  * WHY THIS IS CHROME AND THE RANKING IS NOT. Ranking reads the believed edges,
- * the external works, the cluster partition and the lookup checkbox -- four
+ * the external works, the cluster partition and whether it was queried -- four
  * things that live in the content page and nowhere else -- so it stays there,
  * in content/graphGaps.js, pure and unit-tested. Drawing needs a page of the
  * `<deck>` the item pane sits in, which is a XUL element in the main window and
@@ -47,8 +47,6 @@ const MAX_ROWS = 25;
 // from Zotero rather than shipped, like the node menu's icons: here the file is
 // reachable. See lib/nodeMenu.js ICONS.
 const CLOSE_ICON = 'chrome://zotero/skin/16/universal/x-8.svg';
-// Core's arrows in a circle.
-const LOOKUP_ICON = 'chrome://zotero/skin/16/universal/refresh.svg';
 
 // Set by "Don't show this again" on the notice, for every graph.
 const NOTICE_PREF = 'zoteroCitationGraph.gapsNoticeDismissed';
@@ -77,7 +75,6 @@ const GAPS_CSS = `
 	   paints itself with context-fill -- which resolves to nothing unless the two
 	   properties below say what it is. Set inline as well, where the button is
 	   built, for the reason nodeMenu.js gives. */
-	.zg-gaps-lookup,
 	.zg-gaps-close {
 		flex: 0 0 auto;
 		margin: 0;
@@ -86,11 +83,9 @@ const GAPS_CSS = `
 		-moz-context-properties: fill, fill-opacity;
 		fill: var(--fill-secondary);
 	}
-	.zg-gaps-lookup:hover,
 	.zg-gaps-close:hover {
 		background: var(--fill-quinary);
 	}
-	.zg-gaps-lookup:active,
 	.zg-gaps-close:active {
 		background: var(--fill-quarternary);
 	}
@@ -239,18 +234,7 @@ function ensure(entry) {
 	// another route, and both end in face().
 	close.addEventListener('command', () => close_(entry));
 
-	// Look the works up, or look them up again. Up here so that it is still
-	// there once the notice below has been dismissed. Its name depends on which
-	// of the two it would do: see syncLookup().
-	let lookup = doc.createXULElement('toolbarbutton');
-	lookup.className = 'zg-gaps-lookup';
-	lookup.setAttribute('image', LOOKUP_ICON);
-	lookup.style.setProperty('-moz-context-properties', 'fill, fill-opacity');
-	lookup.style.setProperty('fill', 'var(--fill-secondary)');
-	lookup.addEventListener('command', () => askLookup(entry));
-
 	head.appendChild(title);
-	head.appendChild(lookup);
 	head.appendChild(close);
 
 	let notice = buildNotice(entry, doc);
@@ -292,13 +276,14 @@ function ensure(entry) {
 	// the page, from the last payload.
 	pane.gaps = {
 		box: box, body: body, foot: foot, drawn: new Map(), lit: new Set(), sig: null,
-		lookup: lookup, notice: notice, dismissed: false, send: null,
+		notice: notice, dismissed: false, send: null,
 	};
 	return pane.gaps;
 }
 
 /**
- * Why some rows are bare DOIs, and the button that changes it.
+ * Why some rows are bare DOIs, and the panel's own "Query node metadata" to
+ * change it.
  *
  * Names come from the network, so opening the list must not fetch them by
  * itself. Dismissed, it is back the next time the list is opened; with the box
@@ -316,7 +301,8 @@ function buildNotice(entry, doc) {
 	let query = doc.createElement('button');
 	query.type = 'button';
 	query.className = 'zg-gaps-notice-query';
-	query.textContent = l10n.t('gaps-notice-query');
+	query.textContent = l10n.t('scope-enrich');
+	query.title = l10n.t('scope-enrich-hint');
 	let label = doc.createElement('label');
 	label.className = 'zg-gaps-notice-never';
 	let never = doc.createElement('input');
@@ -335,7 +321,8 @@ function buildNotice(entry, doc) {
 	};
 	query.addEventListener('click', () => {
 		remember();
-		askLookup(entry);
+		// The page's to run, as when its own button is pressed.
+		entry.itemPane.gaps.send({ type: 'query-metadata' });
 	});
 	dismiss.addEventListener('click', () => {
 		remember();
@@ -349,21 +336,6 @@ function buildNotice(entry, doc) {
 	box.appendChild(text);
 	box.appendChild(actions);
 	return { box: box, never: never };
-}
-
-/** The page answers it, because the lookup's checkbox is the page's. */
-function askLookup(entry) {
-	let gaps = entry.itemPane && entry.itemPane.gaps;
-	if (gaps && gaps.send) gaps.send({ type: 'gaps-lookup' });
-}
-
-/** The notice and the header's button, for the payload being drawn. */
-function syncLookup(gaps, list, lookup) {
-	let name = l10n.t(lookup ? 'gaps-lookup-again' : 'gaps-lookup-first');
-	gaps.lookup.setAttribute('tooltiptext', name);
-	gaps.lookup.setAttribute('aria-label', name);
-	gaps.notice.box.hidden = lookup || gaps.dismissed || !list.some(g => !g.title)
-		|| Zotero.Prefs.get(NOTICE_PREF) === true;
 }
 
 /**
@@ -453,7 +425,8 @@ function rows(entry, msg, send) {
 	gaps.send = send;
 	// Before the comparison below: a list opened again on the same rows has
 	// its notice back.
-	syncLookup(gaps, list, !!msg.lookup);
+	gaps.notice.box.hidden = !!msg.lookup || gaps.dismissed || !list.some(g => !g.title)
+		|| Zotero.Prefs.get(NOTICE_PREF) === true;
 
 	// The page pushes on every render, and most renders change nothing here: a
 	// slider moved, a node was dragged, the pick changed. Rebuilding twenty-five

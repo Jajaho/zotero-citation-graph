@@ -196,17 +196,16 @@
 								<span data-zg-str="scope-min-cites">Cited by ≥</span>
 								<input id="min-cites" type="number" min="1" max="20" step="1" value="2"/>
 							</label>
-							<!-- The only control that reaches the network. Off by default,
-							     and independent of "outside refs": with ghosts off it still
-							     has the held items' own DOIs to look up, which is where the
-							     global citation counts come from. Here rather than under
-							     graph display because what it fetches is what a node IS --
-							     its title, its authors, its global count -- and half the
-							     graph has no name to draw until it has run. -->
-							<label id="enrich-label" data-zg-title="scope-enrich-hint" title="Look up citation counts, and titles and authors for outside works (uses the OpenAlex API)">
-								<input id="enrich" type="checkbox"/>
-								<span data-zg-str="scope-enrich">Query node metadata</span>
-							</label>
+							<!-- Asks OpenAlex, and only when pressed. Independent of
+							     "outside refs": with ghosts off it still has the held
+							     items' own DOIs to look up, which is where the global
+							     citation counts come from. Here rather than under graph
+							     display because what it fetches is what a node IS. Once
+							     it has run it is the same button asking again, and says
+							     so: see syncQueryButton() in graph.js. -->
+							<button id="enrich" type="button" data-zg-title="scope-enrich-hint" title="Look up citation counts, and titles and authors for outside works (uses the OpenAlex API)">
+								<span id="enrich-text" data-zg-str="scope-enrich">Query node metadata</span>
+							</button>
 						</div>
 
 						<!-- Filters. Each one is a mask over the held items, and they stack:
@@ -266,11 +265,10 @@
 							</label>
 							<!-- Applies to outside refs as well as held items. "global citations"
 							     needs the counts "query node metadata" fetches, so picking it
-							     switches that on -- in the item selection section -- and
-							     rebuilds, rather than sitting here greyed out: the user asked
+							     runs that, rather than sitting here greyed out: the user asked
 							     for the sizing, not for a lecture about a prerequisite. The
 							     lookup is still never entered on its own. -->
-							<label data-zg-title="size-by-hint" title="What a node's size shows: how many papers here cite it, or how often it is cited worldwide (turns on &quot;Query node metadata&quot;).">
+							<label data-zg-title="size-by-hint" title="What a node's size shows: how many papers here cite it, or how often it is cited worldwide (runs &quot;Query node metadata&quot;).">
 								<span data-zg-str="size-by">Size</span>
 								<select id="size-by">
 									<option value="here" data-zg-str="size-by-here">Cited here</option>

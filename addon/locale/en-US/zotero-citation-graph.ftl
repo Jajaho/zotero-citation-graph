@@ -63,6 +63,9 @@ zotero-citation-graph-scope-min-cites = Cited by ≥
 zotero-citation-graph-scope-min-cites-hint = Hide outside references cited by fewer than this many of your papers
 zotero-citation-graph-scope-enrich = Query node metadata
 zotero-citation-graph-scope-enrich-hint = Look up citation counts, and titles and authors for outside references (uses the OpenAlex API)
+# The same button once it has been pressed.
+zotero-citation-graph-scope-enrich-again = Requery node metadata
+zotero-citation-graph-scope-enrich-again-hint = Ask OpenAlex again for current titles, authors and citation counts
 
 # Whether the names an outside reference already has are left off the canvas.
 # Nothing is fetched for this one -- that is the entry above.
@@ -134,7 +137,7 @@ zotero-citation-graph-min-confidence-hint = Hide edges less certain than this. E
 zotero-citation-graph-color-edges-hint = Colour each edge by the strongest strategy that found it. Off, every edge is drawn in the same gray at the same width, however certain it is.
 zotero-citation-graph-edge-tips-hint = Name every strategy that found an edge, and its DOI, when the pointer rests on it. Off, edges are not hovered at all, so nothing follows the pointer across a dense graph.
 zotero-citation-graph-hide-isolated-hint = Leave out papers that have no edge left on the graph as it is filtered now.
-zotero-citation-graph-size-by-hint = What a node's size shows: how many papers here cite it, or how often it is cited worldwide (turns on "Query node metadata").
+zotero-citation-graph-size-by-hint = What a node's size shows: how many papers here cite it, or how often it is cited worldwide (runs "Query node metadata").
 zotero-citation-graph-color-by-hint = What a node's colour shows. The key underneath lists the colours on screen.
 zotero-citation-graph-rebuild-hint = Build the graph again from these items as they are now.
 # Worn by the same button while the panel is ahead of the graph, which only
@@ -210,7 +213,6 @@ zotero-citation-graph-search-empty = No paper on screen matches
 zotero-citation-graph-status-loading = Loading…
 zotero-citation-graph-status-rebuilding = Rebuilding…
 zotero-citation-graph-status-looking-up = Looking up works…
-zotero-citation-graph-status-dropping-names = Dropping looked-up details…
 zotero-citation-graph-bad-payload = Bad payload: { $message }
 
 # A build in flight, drawn as a bar in the status line's place. $text is the
@@ -590,12 +592,9 @@ zotero-citation-graph-menu-gaps-hide = Hide what's missing
 zotero-citation-graph-menu-gaps-hint = works your papers cite that this library does not hold
 zotero-citation-graph-gaps-title = What's missing?
 zotero-citation-graph-gaps-close = Close
-# The button in the list's header: the first lookup, and every one after it.
-zotero-citation-graph-gaps-lookup-first = Look up titles and citation counts on OpenAlex
-zotero-citation-graph-gaps-lookup-again = Look up titles and citation counts on OpenAlex again
 # The notice above the list while some works in it have no title yet.
-zotero-citation-graph-gaps-notice = Some of these works are known only by their DOI. Looking up titles asks OpenAlex, and sends nothing but DOIs and OpenAlex IDs.
-zotero-citation-graph-gaps-notice-query = Look up titles
+# Its button is scope-enrich.
+zotero-citation-graph-gaps-notice = Some of these works are known only by their DOI. Query to resolve titles.
 zotero-citation-graph-gaps-notice-never = Don't show this again
 zotero-citation-graph-gaps-notice-dismiss = Dismiss
 zotero-citation-graph-gaps-caption = The number is how many of your items cite the work.
@@ -610,7 +609,7 @@ zotero-citation-graph-gaps-add = Add to Zotero
 zotero-citation-graph-gaps-add-no-doi = No DOI to add this by
 zotero-citation-graph-gaps-mixed = across { $count } subfields
 zotero-citation-graph-gaps-more = +{ $count } more below the cut
-zotero-citation-graph-gaps-lookup-hint = With "query node metadata" on, these are ranked by how specific each one is to your library rather than by count alone.
+zotero-citation-graph-gaps-lookup-hint = Query node metadata to rank these by how specific each one is to your library rather than by count alone.
 
 ## Export: the canvas menu's two entries, the file picker they open, and the
 ## status line after it.

@@ -28,14 +28,14 @@ const RELEASES = 'https://github.com/Jajaho/zotero-citation-graph/releases';
  */
 const NOTES = [
 	{
-		version: '0.82.0',
+		version: '0.82.1',
 		'en-US': [
-			'"What\'s missing?" now says why some works show only a DOI, and looks up their titles at the press of a button.',
-			'The arrows at the top of that list ask OpenAlex again, for current titles and citation counts.',
+			'"Query node metadata" is now a button. Press it again to ask OpenAlex for current titles and citation counts.',
+			'"What\'s missing?" offers the same button while some works in it show only a DOI.',
 		],
 		'de-DE': [
-			'„Was fehlt?“ erklärt jetzt, warum manche Werke nur eine DOI zeigen, und schlägt ihre Titel auf Knopfdruck nach.',
-			'Die Pfeile oben in dieser Liste fragen OpenAlex erneut nach aktuellen Titeln und Zitationszahlen.',
+			'„Knotenmetadaten abfragen“ ist jetzt eine Schaltfläche. Ein weiterer Klick fragt OpenAlex nach aktuellen Titeln und Zitationszahlen.',
+			'„Was fehlt?“ bietet dieselbe Schaltfläche an, solange manche Werke dort nur eine DOI zeigen.',
 		],
 	},
 	{

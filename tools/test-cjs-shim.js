@@ -4611,7 +4611,7 @@ checkAlone('a build reports each phase as a place on a bar, beside the status li
 
 	// The lookup switched on over a finished graph is a pass of one phase.
 	const from = tab.calls.length;
-	tab.emit({ type: 'lookup', on: true });
+	tab.emit({ type: 'lookup', fresh: false });
 	await tab.built(from);
 	await until('the lookup\u2019s bar coming down', () => {
 		const sent = tab.calls.slice(from).filter(c => c.fn === 'zgSetProgress').map(c => c.value);
@@ -9030,7 +9030,7 @@ check('a menu opened from the bar is worked from the keyboard, and gives the foc
  *
  * With the switch off the graph must not change until Rebuild is pressed, so
  * every control that would spend a build on its own has to go through
- * requestRebuild()/requestLookup(), which are where the switch is read. The
+ * requestRebuild(), which is where the switch is read. The
  * buttons must NOT: Rebuild itself, "what's missing?" and the empty card's
  * "include subcollections" are each someone asking for the thing now, and one
  * of them gated is a card that opens empty or a button that looks broken.
@@ -9053,8 +9053,8 @@ check('autobuild gates the controls that build by themselves, and no button', ()
 	}
 	if (!foot.includes('id="rebuild"')) throw new Error('#rebuild left the foot');
 
-	// Both gates, each an early return that sends nothing.
-	for (const fn of ['requestRebuild', 'requestLookup']) {
+	// The gate, an early return that sends nothing.
+	for (const fn of ['requestRebuild']) {
 		const from = js.indexOf('function ' + fn + '() {');
 		if (from < 0) throw new Error(fn + '() is gone');
 		// One tab in is where a function of the page's IIFE closes; every brace
@@ -9071,7 +9071,6 @@ check('autobuild gates the controls that build by themselves, and no button', ()
 		['elIncludeExternal', 'requestRebuild'],
 		['elOpenAlexRefs', 'requestRebuild'],
 		['elRefStrings', 'requestRebuild'],
-		['elEnrich', 'requestLookup'],
 	]) {
 		if (!js.includes(handle + ".addEventListener('change', " + fn + ');')) {
 			throw new Error(handle + ' no longer goes through ' + fn + '()');
@@ -9082,6 +9081,7 @@ check('autobuild gates the controls that build by themselves, and no button', ()
 	if (!js.includes("elRebuild.addEventListener('click', rebuildNow);")) {
 		throw new Error('the Rebuild button no longer builds unconditionally');
 	}
+	if (!js.includes("elEnrich.addEventListener('click', queryMetadata);")) throw new Error('the query button is not wired');
 	// The two that tick a prerequisite on their way: the gap list, which has
 	// nothing to list without outside refs, and the empty card.
 	for (const [name, tick] of [
@@ -9114,11 +9114,12 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 	const sent = [];
 	let rebuilds = 0;
 	const page = liftPage({
-		functions: ['builtWith', 'syncEnabled', 'renderGaps', 'openGaps'],
+		functions: ['builtWith', 'queried', 'syncEnabled', 'renderGaps', 'openGaps'],
 		globals: {
+			syncQueryButton: () => {},
 			raw: { options: { includeExternal: true, enrich: true }, external: [], meta: { phase: 'done' } },
 			elIncludeExternal: { checked: false },
-			elEnrich: { checked: false },
+			enrich: true,
 			elMinCites: { disabled: false },
 			elHideGhostNames: { disabled: false },
 			elSizeBy: { value: 'global' },
@@ -9136,22 +9137,22 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 		},
 	});
 
-	// Built with outside refs and the lookup; both boxes unticked for the next build.
+	// Built with outside refs and queried; the box unticked for the next build.
 	page.syncEnabled();
 	if (page.elMinCites.disabled || page.elHideGhostNames.disabled || labels['min-cites-label'].classList.off) {
 		throw new Error('the controls over the ghosts went dead while the ghosts are still drawn');
 	}
-	if (page.elSizeBy.value !== 'global') throw new Error('an unticked lookup resized a graph that still has its counts');
+	if (page.elSizeBy.value !== 'global') throw new Error('a queried graph lost the sizing it has counts for');
 	page.openGaps();
 	if (rebuilds) throw new Error('"what\'s missing?" rebuilt a graph that already has its outside references');
 	if (page.elIncludeExternal.checked) throw new Error('"what\'s missing?" overruled a box set for the next build');
 	const rows = sent.find(m => m.type === 'gaps-rows');
 	if (!rows || rows.lookup !== true) throw new Error('the list disowned the counts it was ranked with');
 
-	// Built without either; both boxes ticked for the next build.
+	// Built without either; the box ticked for the next build, the query in flight.
 	page.raw = { options: { includeExternal: false, enrich: false }, external: [], meta: { phase: 'done' } };
 	page.elIncludeExternal.checked = true;
-	page.elEnrich.checked = true;
+	page.enrich = true;
 	page.syncEnabled();
 	if (!page.elMinCites.disabled) throw new Error('"Cited by" is live with no ghost on screen to count');
 	// The mode just picked survives the wait for its counts, as it always did.
@@ -9169,7 +9170,7 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 
 	// Neither built nor asked for: tick the box and build, as before.
 	page.elIncludeExternal.checked = false;
-	page.elEnrich.checked = false;
+	page.enrich = false;
 	page.syncEnabled();
 	if (page.elSizeBy.value !== 'here') throw new Error('sizing by counts nobody has or wants');
 	page.openGaps();
@@ -12634,7 +12635,7 @@ function backlogPapers() {
 	];
 }
 
-checkAlone('unticking the lookup while it runs takes the names off without deriving the graph again', async () => {
+checkAlone('a lookup asked for twice runs once, and does not derive the graph again', async () => {
 	await l10nReady;
 	const papers = backlogPapers();
 	stubLibrary({ 1: papers[0], 2: papers[1] });
@@ -12648,7 +12649,7 @@ checkAlone('unticking the lookup while it runs takes the names off without deriv
 	// The lookup, in a harness with no network: it fails, the graph is whole,
 	// and the status line used to go blank as it does after a clean pass.
 	let from = tab.calls.length;
-	tab.emit({ type: 'lookup', on: true });
+	tab.emit({ type: 'lookup', fresh: false });
 	await tab.built(from);
 	await until('the lookup letting go', () => after(from)('zgSetProgress').pop() === null);
 	const said = after(from)('zgSetStatus').pop();
@@ -12662,18 +12663,19 @@ checkAlone('unticking the lookup while it runs takes the names off without deriv
 	});
 	try {
 		from = tab.calls.length;
-		tab.emit({ type: 'lookup', on: true });
+		tab.emit({ type: 'lookup', fresh: false });
 		await until('the lookup starting', () => release);
-		// ...and the box unticked while it runs. That is a pass that owns the
-		// tab, and "a pass owns the tab" used to mean: build it all again.
-		tab.emit({ type: 'lookup', on: false });
+		// ...and the button pressed again while it runs: the same pass goes on.
+		tab.emit({ type: 'lookup', fresh: false });
+		release();
 		const done = await tab.built(from);
+		await until('the lookup letting go', () => after(from)('zgSetProgress').pop() === null);
 		const lines = after(from)('zgSetStatus');
 		if (lines.some(l => /Loading collection|Reading indexed text|Scanning PDFs/.test(l))) {
 			throw new Error('the graph was derived again: ' + JSON.stringify(lines));
 		}
+		if (after(from)('zgSetData').length !== 1) throw new Error('two passes for one lookup');
 		if (done.items.length !== 2) throw new Error('the payload lost its papers');
-		if (done.items.some(i => i.citedByGlobal != null)) throw new Error('the counts were left on');
 	}
 	finally {
 		harnessIO.readJSON = realRead;
@@ -12703,7 +12705,7 @@ checkAlone('a search that is running is asked again when the papers change, not 
 		if (refreshed !== 1) throw new Error(refreshed + ' searches for ' + pushes + ' pushes of the same papers');
 		// A lookup changes names and counts and no paper.
 		const from = tab.calls.length;
-		tab.emit({ type: 'lookup', on: true });
+		tab.emit({ type: 'lookup', fresh: false });
 		await tab.built(from);
 		if (refreshed !== 1) throw new Error('the lookup asked again: ' + refreshed);
 	}
@@ -12752,7 +12754,7 @@ checkAlone('a renamed collection renames its tab, and a closed tab can be reopen
 
 		// Duplicate: a second tab of the same graph, beside the first, with the
 		// options this one has been switched to rather than the defaults.
-		tab.emit({ type: 'lookup', on: true });
+		tab.emit({ type: 'lookup', fresh: false });
 		const at = tabs._tabs.findIndex(t => t.id === tab.tabID);
 		const removedListeners = [];
 		tab.win.removeEventListener = (type) => {
@@ -12918,12 +12920,12 @@ check('only a pin is carried from a ghost to the paper it becomes', () => {
 
 check('the gap list waits for the build that has the outside references', () => {
 	const sent = [];
-	const page = liftPage({ functions: ['renderGaps', 'builtWith'], globals: {
+	const page = liftPage({ functions: ['renderGaps', 'builtWith', 'queried'], globals: {
 		gapsOpen: true, gapRows: null, raw: null,
 		Gaps: { rank: () => ({ rows: [], total: 0 }) },
 		believedEdges: () => [], clusters: () => ({ of: new Map() }),
 		emit: msg => sent.push(msg), markGaps() {},
-		elEnrich: { checked: false }, elIncludeExternal: { checked: true },
+		elIncludeExternal: { checked: true },
 	} });
 	const building = (raw) => {
 		page.raw = raw;
@@ -13433,7 +13435,7 @@ checkAlone('a lookup that runs out of allowance asks for a key, and goes on with
 		const count = done => done.items.find(i => i.key === 'BBBBBBBB').citedByGlobal;
 
 		// No key: the card, with the hours on it, and no "429" on the line.
-		let pass = await lookup(() => tab.emit({ type: 'lookup', on: true }));
+		let pass = await lookup(() => tab.emit({ type: 'lookup', fresh: false }));
 		let card = pass.said('zgSetQuota').pop();
 		if (!card || !(card.hours >= 1 && card.hours <= 24)) throw new Error('no card: ' + JSON.stringify(pass.said('zgSetQuota')));
 		if (pass.said('zgSetStatus').pop() !== '') throw new Error('the line: ' + JSON.stringify(pass.said('zgSetStatus').pop()));
@@ -13455,8 +13457,7 @@ checkAlone('a lookup that runs out of allowance asks for a key, and goes on with
 
 		// The card again, and this time the key is typed into the Settings pane.
 		delete prefs[KEY];
-		await lookup(() => tab.emit({ type: 'lookup', on: false }));
-		pass = await lookup(() => tab.emit({ type: 'lookup', on: true }));
+		pass = await lookup(() => tab.emit({ type: 'lookup', fresh: true }));
 		if (!pass.said('zgSetQuota').pop()) throw new Error('no card the second time');
 		asked.length = 0;
 		pass = await lookup(() => Zotero.Prefs.set(KEY, 'settings-key'));
@@ -13464,8 +13465,7 @@ checkAlone('a lookup that runs out of allowance asks for a key, and goes on with
 
 		// "Not now" is an answer: a key that turns up later starts nothing here.
 		delete prefs[KEY];
-		await lookup(() => tab.emit({ type: 'lookup', on: false }));
-		pass = await lookup(() => tab.emit({ type: 'lookup', on: true }));
+		pass = await lookup(() => tab.emit({ type: 'lookup', fresh: true }));
 		if (!pass.said('zgSetQuota').pop()) throw new Error('no card the third time');
 		tab.emit({ type: 'openalex-quota-dismiss' });
 		const from = tab.calls.length;
@@ -13615,7 +13615,7 @@ check('the what\'s-new card shows after an update, not on a new install, and onl
 
 /**
  * The notice over a gap list with bare DOIs in it (#38): what it says it is
- * for, its two buttons, and the three ways it is not there.
+ * for, its two buttons, and the ways it is not there.
  */
 check('a gap list with untitled works says so, and offers the lookup until told not to', async () => {
 	await l10nReady;
@@ -13640,19 +13640,17 @@ check('a gap list with untitled works says so, and offers the lookup until told 
 	if (notice.hidden) throw new Error('no notice over a bare DOI');
 	// Under the heading, above everything else.
 	if (box.children[1] !== notice) throw new Error('the notice is not under the heading');
-	const again = box.querySelector('.zg-gaps-lookup');
-	if (!/on OpenAlex$/.test(again.getAttribute('aria-label'))) throw new Error('the first lookup reads ' + again.getAttribute('aria-label'));
 
-	// Both buttons ask the page for the same thing.
-	box.querySelector('.zg-gaps-notice-query').fire('click', {});
-	again.fire('command', {});
-	if (JSON.stringify(sent) !== '[{"type":"gaps-lookup"},{"type":"gaps-lookup"}]') throw new Error(JSON.stringify(sent));
+	// The panel's button, in the panel's words.
+	const query = box.querySelector('.zg-gaps-notice-query');
+	if (query.textContent !== 'Query node metadata') throw new Error('the button reads ' + query.textContent);
+	query.fire('click', {});
+	if (JSON.stringify(sent) !== '[{"type":"query-metadata"}]') throw new Error(JSON.stringify(sent));
 	if (KEY in prefs) throw new Error('remembered without being asked to');
 
-	// Looked up, or nothing bare in it: nothing to say. The button stays.
+	// Looked up, or nothing bare in it: nothing to say.
 	draw(true);
 	if (!notice.hidden) throw new Error('the notice outlived the lookup');
-	if (!/again$/.test(again.getAttribute('tooltiptext'))) throw new Error('a second lookup reads ' + again.getAttribute('tooltiptext'));
 	draw(false, 'Named too');
 	if (!notice.hidden) throw new Error('a notice over a list of titles');
 
@@ -13678,23 +13676,28 @@ check('a gap list with untitled works says so, and offers the lookup until told 
 	if (!notice.hidden) throw new Error('shown again');
 });
 
-check('the gap list\'s lookup runs past Autobuild, and asks again only over a graph that has names', () => {
-	const press = (built, checked) => {
-		const sent = [];
-		const page = liftAssigned('zgGapsLookup', {
-			elEnrich: { checked },
-			builtWith: () => built,
-			syncEnabled: () => {}, syncPending: () => {}, statusLine: () => {}, t: id => id,
-			emit: msg => sent.push(msg),
-		});
-		page.window.zgGapsLookup('null');
-		return JSON.stringify(sent) + page.elEnrich.checked;
-	};
-	const first = '[{"type":"lookup","on":true,"fresh":false}]true';
-	if (press(false, false) !== first || press(false, true) !== first) throw new Error('first: ' + press(false, false));
-	if (press(true, true) !== '[{"type":"lookup","on":true,"fresh":true}]true') throw new Error('again: ' + press(true, true));
-	// Unticked for the next build is an order this does not overrule.
-	if (press(true, false) !== '[{"type":"lookup","on":true,"fresh":true}]false') throw new Error('pending: ' + press(true, false));
+check('one button queries the node metadata, and becomes the one that asks again', () => {
+	const html = fs.readFileSync(path.join(addonDir, 'content/graph.html'), 'utf8');
+	if (!/<button id="enrich" type="button"/.test(html) || /id="enrich"[^>]*checkbox/.test(html)) throw new Error('not a button');
+	const sent = [];
+	const text = { textContent: '' };
+	const worn = new Set();
+	const page = liftPage({ functions: ['queryMetadata', 'queried', 'syncQueryButton'], globals: {
+		raw: { options: { enrich: false } }, enrich: false,
+		elEnrich: { title: '', classList: { toggle: (c, on) => { worn[on ? 'add' : 'delete'](c); } } },
+		el: () => text, ZGL10n: { loaded: () => true }, t: pageStrings('en-US'),
+		statusLine: () => {}, emit: msg => sent.push(msg),
+	} });
+	page.syncEnabled = page.syncQueryButton;
+	page.queryMetadata();
+	// Until the answer lands it is still the first query.
+	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":false}' || !page.enrich) throw new Error('the first query');
+	if (text.textContent !== 'Query node metadata' || worn.has('again')) throw new Error('before: ' + text.textContent);
+	page.raw = { options: { enrich: true } };
+	page.syncQueryButton();
+	if (text.textContent !== 'Requery node metadata' || !worn.has('again')) throw new Error('after: ' + text.textContent);
+	page.queryMetadata();
+	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":true}') throw new Error('asking again');
 });
 
 checkAlone('a lookup asked for again passes the cache, and loses no name it had', async () => {
@@ -13735,17 +13738,17 @@ checkAlone('a lookup asked for again passes the cache, and loses no name it had'
 		if (got !== 'doi:10.5555/ghost=First title') throw new Error('built: ' + got);
 
 		title = 'Second title';
-		got = await pass({ type: 'lookup', on: true, fresh: true });
+		got = await pass({ type: 'lookup', fresh: true });
 		if (!asked || got !== 'doi:10.5555/ghost=Second title') throw new Error('asked again (' + asked + '): ' + got);
 
 		// Refused, it costs nothing that was there.
 		down = true;
-		got = await pass({ type: 'lookup', on: true, fresh: true });
+		got = await pass({ type: 'lookup', fresh: true });
 		if (!asked || got !== 'doi:10.5555/ghost=Second title') throw new Error('a failed pass (' + asked + '): ' + got);
 
-		// The list's buttons go to the page, whose checkbox it is.
-		tab.emit({ type: 'gaps-lookup' });
-		if (tab.sent('zgGapsLookup').length !== 1) throw new Error('the page was not asked');
+		// The button on the list's notice goes to the page's own.
+		tab.emit({ type: 'query-metadata' });
+		if (tab.sent('zgQueryMetadata').length !== 1) throw new Error('the page was not asked');
 	}
 	finally {
 		harnessFetch = realFetch;

@@ -35,6 +35,8 @@ zotero-citation-graph-scope-min-cites = Zitiert von ≥
 zotero-citation-graph-scope-min-cites-hint = Externe Referenzen ausblenden, die von weniger als so vielen deiner Einträge zitiert werden
 zotero-citation-graph-scope-enrich = Knotenmetadaten abfragen
 zotero-citation-graph-scope-enrich-hint = Zitationszahlen sowie Titel und Autoren externer Referenzen nachschlagen (nutzt die OpenAlex-API)
+zotero-citation-graph-scope-enrich-again = Knotenmetadaten erneut abfragen
+zotero-citation-graph-scope-enrich-again-hint = OpenAlex erneut nach aktuellen Titeln, Autoren und Zitationszahlen fragen
 
 zotero-citation-graph-scope-hide-external-names = Externe Namen ausblenden
 zotero-citation-graph-scope-hide-external-names-hint = Externe Referenzen im Graphen nicht beschriften, sodass sie unbeschriftete Punkte bleiben.
@@ -101,7 +103,7 @@ zotero-citation-graph-min-confidence-hint = Kanten ausblenden, die unsicherer si
 zotero-citation-graph-color-edges-hint = Jede Kante in der Farbe der stärksten Strategie zeichnen, die sie gefunden hat. Aus: Jede Kante wird im selben Grau und in derselben Breite gezeichnet, egal wie sicher sie ist.
 zotero-citation-graph-edge-tips-hint = Jede Strategie, die eine Kante gefunden hat, und ihre DOI nennen, sobald der Zeiger darauf ruht. Aus werden Kanten gar nicht erst überfahren, sodass in einem dichten Graphen nichts dem Zeiger hinterherläuft.
 zotero-citation-graph-hide-isolated-hint = Einträge weglassen, die im aktuell gefilterten Graphen keine Kante mehr haben.
-zotero-citation-graph-size-by-hint = Was die Größe eines Knotens zeigt: wie viele Einträge hier ihn zitieren oder wie oft er weltweit zitiert wird (schaltet „Knotenmetadaten abfragen“ ein).
+zotero-citation-graph-size-by-hint = Was die Größe eines Knotens zeigt: wie viele Einträge hier ihn zitieren oder wie oft er weltweit zitiert wird (führt „Knotenmetadaten abfragen“ aus).
 zotero-citation-graph-color-by-hint = Was die Farbe eines Knotens zeigt. Die Legende darunter listet die sichtbaren Farben.
 zotero-citation-graph-rebuild-hint = Den Graphen aus diesen Einträgen in ihrem jetzigen Stand neu aufbauen.
 zotero-citation-graph-rebuild-pending-hint = Die Optionen haben sich geändert, seit dieser Graph aufgebaut wurde. Ihn aus diesen Einträgen in ihrem jetzigen Stand neu aufbauen.
@@ -158,7 +160,6 @@ zotero-citation-graph-search-empty = Keine angezeigte Arbeit passt dazu
 zotero-citation-graph-status-loading = Wird geladen…
 zotero-citation-graph-status-rebuilding = Wird neu aufgebaut…
 zotero-citation-graph-status-looking-up = Arbeiten werden nachgeschlagen…
-zotero-citation-graph-status-dropping-names = Nachgeschlagene Angaben werden verworfen…
 zotero-citation-graph-bad-payload = Ungültige Daten: { $message }
 
 zotero-citation-graph-progress-step = Schritt { $step } von { $steps } · { $text }
@@ -467,10 +468,7 @@ zotero-citation-graph-menu-gaps-hide = Fehlendes ausblenden
 zotero-citation-graph-menu-gaps-hint = Werke, die deine Einträge zitieren und die diese Bibliothek nicht hat
 zotero-citation-graph-gaps-title = Was fehlt?
 zotero-citation-graph-gaps-close = Schließen
-zotero-citation-graph-gaps-lookup-first = Titel und Zitationszahlen bei OpenAlex nachschlagen
-zotero-citation-graph-gaps-lookup-again = Titel und Zitationszahlen erneut bei OpenAlex nachschlagen
-zotero-citation-graph-gaps-notice = Von einigen dieser Werke ist nur die DOI bekannt. Titel werden bei OpenAlex nachgeschlagen; gesendet werden nur DOIs und OpenAlex-IDs.
-zotero-citation-graph-gaps-notice-query = Titel nachschlagen
+zotero-citation-graph-gaps-notice = Einige dieser Werke sind nur über ihre DOI bekannt. Abfragen, um die Titel aufzulösen.
 zotero-citation-graph-gaps-notice-never = Nicht mehr anzeigen
 zotero-citation-graph-gaps-notice-dismiss = Ausblenden
 zotero-citation-graph-gaps-caption = Die Zahl sagt, wie viele deiner Einträge das Werk zitieren.
@@ -485,7 +483,7 @@ zotero-citation-graph-gaps-add = Zu Zotero hinzufügen
 zotero-citation-graph-gaps-add-no-doi = Keine DOI, über die sich das hinzufügen ließe
 zotero-citation-graph-gaps-mixed = über { $count } Teilgebiete verteilt
 zotero-citation-graph-gaps-more = +{ $count } weitere unterhalb der Grenze
-zotero-citation-graph-gaps-lookup-hint = Mit „Knotenmetadaten abfragen“ werden diese danach sortiert, wie spezifisch sie für deine Bibliothek sind, statt nur nach Anzahl.
+zotero-citation-graph-gaps-lookup-hint = Knotenmetadaten abfragen, um diese danach zu sortieren, wie spezifisch sie für deine Bibliothek sind, statt nur nach Anzahl.
 
 ## Export: die zwei Einträge im Menü der Zeichenfläche, der Dateidialog und die
 ## Statuszeile danach.

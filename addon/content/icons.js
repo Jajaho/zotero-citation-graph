@@ -2,7 +2,7 @@
  * The menu icons.
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
- * Twenty-four of the twenty-five icons below are Copyright (c) Corporation for Digital
+ * Twenty-five of the twenty-six icons below are Copyright (c) Corporation for Digital
  * Scholarship, taken from Zotero (AGPL-3.0) and carried here under that same
  * licence; `isolate` is this plugin's own drawing. See THIRD-PARTY-NOTICES.md
  * section 2 for the file-by-file provenance table.
@@ -156,6 +156,10 @@
 		// 8/chevron-6 -- the Quick Search mode menu's dropmarker.
 		'chevron-6': [8, [
 			'M1.70711 2L1 2.70711L4 5.70711L7 2.70711L6.29289 2L4 4.29289L1.70711 2Z',
+		]],
+		// 16/refresh -- "Query node metadata", once it has been.
+		'refresh': [16, [
+			'M13 3.10102C11.7295 1.80447 9.95869 1 8 1C4.47353 1 1.55612 3.60771 1.07089 7H2.08296C2.55904 4.16229 5.02701 2 8 2C9.777 2 11.3736 2.7725 12.4722 4L10 4V5L14 5V1H13V3.10102ZM8.00001 15C6.04132 15 4.27052 14.1955 3 12.899V15H2V11H6V12H3.52779C4.62643 13.2275 6.223 14 8.00001 14C10.973 14 13.441 11.8377 13.917 9.00001L14.9291 9.00001C14.4439 12.3923 11.5265 15 8.00001 15Z',
 		]],
 		// 20/minimize -- Collapse Advanced Search.
 		'collapse': [20, [

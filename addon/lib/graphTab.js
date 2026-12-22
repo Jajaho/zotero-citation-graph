@@ -1053,24 +1053,19 @@ async function handleMessage(win, tabID, scope, msg) {
 		case 'lookup': {
 			let entry = open_.get(tabID);
 			if (!entry) break;
-			entry.options.enrich = !!msg.on;
+			// A pass that ends in the lookup is already running.
+			if (entry.building && entry.options.enrich) break;
+			entry.options.enrich = true;
 			saveTabData(entry);
 			// Nothing settled to add to: no build has got as far as its graph.
-			// `building` is not the test, though it was: a lookup is itself a
-			// pass that owns the tab, so unticking the box while one ran -- or
-			// ticking it again -- threw the graph away and derived it afresh,
-			// which is the one thing this case exists to avoid. With a graph
-			// built, a second ask simply replaces the pass in flight; its
-			// generation is what tells the first to stop.
 			if (!entry.built) await runBuild(tabID);
 			else await runLookup(tabID, { fresh: !!msg.fresh });
 			break;
 		}
-		// The gap list's buttons for it. Handed to the page, whose checkbox it
-		// is -- unless a pass that ends in the lookup is already running.
-		case 'gaps-lookup': {
+		// The button on the gap list's notice, which is the page's button.
+		case 'query-metadata': {
 			let entry = open_.get(tabID);
-			if (entry && !(entry.building && entry.options.enrich)) send(entry, 'zgGapsLookup', null);
+			if (entry) send(entry, 'zgQueryMetadata', null);
 			break;
 		}
 		// The Stop button beside the progress bar. See stopBuild().
@@ -1758,10 +1753,10 @@ async function buildPhases(entry, alive) {
 		let d = normDoi(it.doi);
 		if (d) heldByDoiKey.set(externalKey('doi', d), it.key);
 	}
-	// The derived graph, kept so that switching the lookup on later costs one
+	// The derived graph, kept so that a lookup asked for later costs one
 	// phase instead of a whole build. `derivedEdges` is what the strategies
 	// found; a lookup may re-key OpenAlex references onto DOIs over a copy of
-	// it, and switching the lookup off goes back to it.
+	// it, and the next lookup starts from it again.
 	state.edges = edges;
 	entry.built = { state, baseMeta, derivedEdges: edges, ghostKeys: ghostKeysOf(state), heldByDoiKey };
 
@@ -1817,7 +1812,7 @@ function emptyReason(scope, options) {
 }
 
 /**
- * Turn the lookup on or off over the graph that is already on screen.
+ * Look up names and counts for the graph that is already on screen.
  *
  * The lookup is the one option that derives nothing: no item enters or leaves
  * the collection for it, and no edge is found or lost. Re-deriving the graph to
@@ -1839,17 +1834,6 @@ async function runLookup(tabID, { fresh = false } = {}) {
 	entry.building = true;
 	clearQuota(entry);
 	try {
-		if (!entry.options.enrich) {
-			// Switching it off takes the names back off and nothing else: same
-			// items, same edges, so the graph does not move.
-			built.state.edges = built.derivedEdges;
-			built.state.metadata = Object.create(null);
-			built.state.heldCounts = Object.create(null);
-			built.ghostKeys = ghostKeysOf(built.state);
-			pushData(entry, built.state, { phase: 'done', ...built.baseMeta });
-			send(entry, 'zgSetStatus', '');
-			return;
-		}
 		// From what the strategies found: the last pass left its list re-keyed,
 		// and an OpenAlex reference it had moved onto a DOI would not be asked
 		// about, or named, again.
@@ -2536,8 +2520,8 @@ async function adoptAdded(entry, ghostKey, item, names) {
 	let state = entry.built.state;
 	state.items = [...state.items, record];
 	state.inCollection.add(record.key);
-	// The derived edges too: they are what switching the lookup off goes back
-	// to, and the paper is held now either way.
+	// The derived edges too: they are what the next lookup starts
+	// from, and the paper is held now either way.
 	for (let e of new Set([...state.edges, ...(entry.built.derivedEdges || [])])) {
 		if (e.from === ghostKey) e.from = record.key;
 		if (e.to === ghostKey) e.to = record.key;

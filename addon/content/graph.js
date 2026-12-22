@@ -820,6 +820,9 @@
 	let elHideGhostNames = el('hide-ghost-names');
 	let elMinCites = el('min-cites');
 	let elEnrich = el('enrich');
+	// Whether this tab has asked OpenAlex about its nodes. Ahead of the graph
+	// on screen while the answer is on its way: see queried().
+	let enrich = false;
 	let elOpenAlexRefs = el('openalex-refs');
 	let elOpenAlexCount = el('openalex-refs-count');
 	let elRefStrings = el('ref-strings');
@@ -1018,10 +1021,10 @@
 		// into the graph -- each carrying the options this build was made
 		// with. Copying those back would quietly untick what the user had just
 		// asked for. See syncPending().
+		if (raw.options) enrich = !!raw.options.enrich;
 		if (raw.options && !pending) {
 			elRecursive.checked = !!raw.options.recursive;
 			elIncludeExternal.checked = !!raw.options.includeExternal;
-			elEnrich.checked = !!raw.options.enrich;
 			elOpenAlexRefs.checked = !!raw.options.openalexRefs;
 			elRefStrings.checked = !!raw.options.refStrings;
 		}
@@ -1696,7 +1699,7 @@
 	}
 
 	/**
-	 * Ghost labels. With "query node metadata" on, an enriched ghost gets the same
+	 * Ghost labels. After "query node metadata", an enriched ghost gets the same
 	 * Surname+Year citekey as a real node, so the two read alike and the graph
 	 * becomes legible without opening a tooltip.
 	 *
@@ -2291,7 +2294,7 @@
 	 * The LIST is chrome's, in the right-hand pane beside the item pane. The
 	 * RANKING stays here, and that split is the only sensible one: ranking
 	 * reads the believed edges, the external works, the cluster partition and
-	 * the lookup checkbox, none of which chrome has, while drawing needs a XUL
+	 * whether it has been queried, none of which chrome has, while drawing needs a XUL
 	 * deck that this page cannot reach. So the page ranks and pushes rows, and
 	 * chrome draws them and pushes the clicks back.
 	 */
@@ -2472,9 +2475,7 @@
 			// Without the counts every gap is ranked at face value, which is
 			// the plain "most cited here" order. Worth saying, since the
 			// ranking is the reason to read this list rather than the graph.
-			// As built: a lookup box ticked or unticked for the next build says
-			// nothing about the counts these rows were ranked with.
-			lookup: builtWith('enrich', elEnrich),
+			lookup: queried(),
 		});
 		// The rows have just been replaced, so which of them is lit is a fresh
 		// question -- and the render that got here can have moved a citer off
@@ -8064,20 +8065,26 @@
 		elHideGhostNames.disabled = !on;
 		el('hide-ghost-names-label').classList.toggle('disabled', !on);
 
-		// Nothing has a global count until the lookup has run, so sizing by one
-		// after switching the lookup back off would flatten every node to the
-		// same "unknown" dot. Keyed off the checkbox rather than the last
-		// payload: while a lookup rebuild is in flight the counts are on their
-		// way, and the mode the user just picked has to survive the wait.
-		//
-		// And off the payload as well, for the other direction: with Autobuild
-		// off, unticking the lookup is an order for the next build, and the
-		// counts this one was built with are still on every node. Flipping the
-		// menu here resized the whole graph at the next repaint, for a build
-		// nobody had run.
-		if (!elEnrich.checked && !builtWith('enrich', elEnrich) && elSizeBy.value === 'global') {
-			elSizeBy.value = 'here';
-		}
+		// Nothing has a global count until the query has run, so sizing by one
+		// would flatten every node to the same "unknown" dot. Not while it is
+		// in flight: the mode the user just picked has to survive the wait.
+		if (!enrich && elSizeBy.value === 'global') elSizeBy.value = 'here';
+		syncQueryButton();
+	}
+
+	/** Whether the graph on screen has been through "Query node metadata". */
+	function queried() {
+		return !!(raw && raw.options && raw.options.enrich);
+	}
+
+	/** The one button, for the first query and for asking again. */
+	function syncQueryButton() {
+		// The markup's English stays until the strings land; onReady calls again.
+		if (!ZGL10n.loaded()) return;
+		let again = queried();
+		elEnrich.classList.toggle('again', again);
+		el('enrich-text').textContent = t(again ? 'scope-enrich-again' : 'scope-enrich');
+		elEnrich.title = t(again ? 'scope-enrich-again-hint' : 'scope-enrich-hint');
 	}
 
 	/**
@@ -8102,12 +8109,12 @@
 	}
 
 	/** The scope the controls are currently asking for, in the shape chrome
-	 *  stores it in and pushes it back in. */
+	 *  stores it in and pushes it back in. Not `enrich`: that is no order for
+	 *  the next build, and chrome keeps it -- see queryMetadata(). */
 	function scopeOptions() {
 		return {
 			recursive: elRecursive.checked,
 			includeExternal: elIncludeExternal.checked,
-			enrich: elEnrich.checked,
 			openalexRefs: elOpenAlexRefs.checked,
 			refStrings: elRefStrings.checked,
 		};
@@ -8147,10 +8154,8 @@
 	 * Scope changes cannot be filtered into existence -- they need a new build.
 	 *
 	 * Every control that would build by itself comes through here, which is what
-	 * lets one switch answer for all of them: the scope checkboxes, and the
-	 * sizing menu turning the lookup on because it has no counts to size by.
-	 * With Autobuild off neither spends a build; the control still moves, and
-	 * the next build finds it moved.
+	 * lets one switch answer for all of them. With Autobuild off none spends a
+	 * build; the control still moves, and the next build finds it moved.
 	 *
 	 * Buttons do not come through here. Rebuild, "what's missing?" and the
 	 * empty card's "include subcollections" all call rebuildNow(), because a
@@ -8176,41 +8181,23 @@
 	}
 
 	/**
-	 * The lookup is scope too -- names have to be fetched, and that is a network
-	 * pass -- but it is the one scope option that derives nothing: no item joins
-	 * or leaves the collection for it, and no edge is found or lost. So it does
-	 * not ask for a rebuild. Chrome runs it as one phase over the graph already
-	 * on screen, which is what lets the layout survive it: a rebuild would begin
-	 * by pushing an empty edge list, and the graph would re-anneal from nothing.
+	 * "Query node metadata": the panel's button, the same one on the notice over
+	 * the gap list (chrome calls it by its window name), and the sizing menu,
+	 * which has no global counts to size by without it.
+	 *
+	 * It derives nothing -- no item joins or leaves the collection for it, and
+	 * no edge is found or lost -- so it is not a rebuild and Autobuild does not
+	 * apply. Chrome runs it as one phase over the graph already on screen, which
+	 * is what lets the layout survive it. Over a graph that has been queried it
+	 * asks OpenAlex again, past the cache.
 	 */
-	function requestLookup() {
-		syncEnabled();
-		// Not a build, but it is still the graph changing under someone who
-		// asked it not to -- and the rebuild the button sends carries the
-		// lookup's option with the rest of the scope, so the names arrive with
-		// everything else that was waiting.
-		if (!elAutobuild.checked) {
-			syncPending();
-			return;
-		}
-		statusLine(t(elEnrich.checked ? 'status-looking-up' : 'status-dropping-names'));
-		emit({ type: 'lookup', on: elEnrich.checked });
-	}
-
-	/**
-	 * The gap list's own buttons for the lookup. Buttons, so Autobuild does not
-	 * apply -- see openGaps(). Over a graph that has been looked up it asks
-	 * OpenAlex again, past the cache, and leaves the box alone: unticked, that
-	 * is an order for the next build.
-	 */
-	window.zgGapsLookup = function () {
-		let fresh = builtWith('enrich', elEnrich);
-		if (!fresh) elEnrich.checked = true;
+	function queryMetadata() {
+		enrich = true;
 		syncEnabled();
 		statusLine(t('status-looking-up'));
-		emit({ type: 'lookup', on: true, fresh: fresh });
-		syncPending();
-	};
+		emit({ type: 'lookup', fresh: queried() });
+	}
+	window.zgQueryMetadata = queryMetadata;
 
 	// Ticks the box the panel already owns rather than sending a scope of its
 	// own, so the control and the shortcut to it cannot drift apart.
@@ -8228,7 +8215,7 @@
 	el('openalex-refs-dot').style.background = viaColor('openalex');
 	elRefStrings.addEventListener('change', requestRebuild);
 	el('ref-strings-dot').style.background = viaColor('ref-strings');
-	elEnrich.addEventListener('change', requestLookup);
+	elEnrich.addEventListener('click', queryMetadata);
 	elRebuild.addEventListener('click', rebuildNow);
 	/**
 	 * Turning it on is a request to be up to date, so a panel that had run
@@ -8338,13 +8325,10 @@
 	elSizeBy.addEventListener('change', () => {
 		// Picking "global citations" IS the request for the counts it needs, so
 		// it fetches them instead of refusing to be picked until someone finds
-		// the checkbox that would have allowed it. The graph rescales itself
+		// the button that would have allowed it. The graph rescales itself
 		// when the lookup lands; until then every node is the same unknown dot,
 		// which is what the status line is reporting on.
-		if (elSizeBy.value === 'global' && !elEnrich.checked) {
-			elEnrich.checked = true;
-			requestLookup();
-		}
+		if (elSizeBy.value === 'global' && !enrich) queryMetadata();
 		// Sizing changes node radii, and the collision force caches the radii
 		// it was built with -- but render() compares the new ones against the
 		// drawn ones and re-registers it itself, so a size change that alters
@@ -8695,6 +8679,7 @@
 	// The same two the canvas menu's rows wear.
 	elGapsToggle.appendChild(Icons.svg('gaps'));
 	elExportMenu.appendChild(Icons.svg('export'));
+	elEnrich.prepend(Icons.svg('refresh'));
 	elIsoChipClear.appendChild(Icons.svg('clear'));
 	elSearchMode.appendChild(Icons.svg('magnifier'));
 	elSearchMode.appendChild(Icons.svg('chevron-6'));
@@ -9403,7 +9388,7 @@
 			// graph not built yet reads it when it is.
 			if (fg) fg.linkPointerAreaPaint(edgeHitArea());
 		}
-		// "Global citations" falls back to "cited here" if the lookup is off --
+		// "Global citations" falls back to "cited here" if nothing was queried --
 		// but that is syncEnabled()'s call to make once the first payload has
 		// said whether it is, not this one's before it has.
 		selectIfOffered(elSizeBy, view.sizeBy);
@@ -9568,6 +9553,8 @@
 		// from its data-zg-title; if the panel is ahead of the graph, the
 		// button says so again, now in the user's language.
 		syncPending();
+		// And the query button's, which has two.
+		syncQueryButton();
 		// And the bar's "What's missing?", whose name turns over with the list:
 		// applyStatic() has just written the closed one's name on it.
 		syncGapsButton();
@@ -9692,8 +9679,7 @@
 
 	try {
 		// Nothing stored leaves the markup's own defaults. A stored "global
-		// citations" is undone by syncEnabled() below while the lookup is off,
-		// which on a new tab it is.
+		// citations" is undone by syncEnabled() below: a new tab has queried nothing.
 		selectIfOffered(elSizeBy, window.localStorage.getItem(SIZE_BY_KEY));
 		selectIfOffered(elColorBy, window.localStorage.getItem(COLOR_BY_KEY));
 		colorMode = elColorBy.value;
