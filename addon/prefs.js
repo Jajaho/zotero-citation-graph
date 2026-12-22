@@ -46,3 +46,7 @@ pref("extensions.zotero.zoteroCitationGraph.trace", false);
 // what changed after an update (lib/whatsNew.js). Empty, never the version
 // itself: Gecko drops a user value equal to the default.
 pref("extensions.zotero.zoteroCitationGraph.lastSeenVersion", "");
+
+// "Don't show this again" on the notice above the "What's missing?" list
+// (lib/gapsPane.js).
+pref("extensions.zotero.zoteroCitationGraph.gapsNoticeDismissed", false);

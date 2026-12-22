@@ -402,7 +402,7 @@ body {
 }
 
 /*
- * "What is missing" and Export. Their icons are the canvas menu's own, drawn
+ * "What's missing?" and Export. Their icons are the canvas menu's own, drawn
  * on Zotero's 16px grid, where the three before them are 20px drawings: left
  * to the rule above they would be stretched by a quarter, and a one-pixel
  * stroke at 1.25px is a blurred one. So they are drawn at their own size in

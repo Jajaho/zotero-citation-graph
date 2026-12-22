@@ -1598,7 +1598,7 @@
 	 *
 	 * Chrome's fact, and one that cannot be worked out here: the pane is a XUL
 	 * element in the main window, and it is opened and put away by four
-	 * different gestures -- a click on a node, "what is missing", core's own
+	 * different gestures -- a click on a node, "what's missing?", core's own
 	 * Toggle Item Pane in the pane's sidenav, and the button below. Pushed after
 	 * every one of them (lib/graphTab.js), so the bar shows the button exactly
 	 * when the sidenav that would otherwise carry it is not on screen.
@@ -2328,7 +2328,7 @@
 	};
 
 	/**
-	 * "What is missing", as an entry: what it is called just now, the icon
+	 * "What's missing?", as an entry: what it is called just now, the icon
 	 * that goes with that, and what it does.
 	 *
 	 * One of these for the two places that offer it -- the canvas menu, and the
@@ -8152,7 +8152,7 @@
 	 * With Autobuild off neither spends a build; the control still moves, and
 	 * the next build finds it moved.
 	 *
-	 * Buttons do not come through here. Rebuild, "what is missing" and the
+	 * Buttons do not come through here. Rebuild, "what's missing?" and the
 	 * empty card's "include subcollections" all call rebuildNow(), because a
 	 * button is a request to act now and gating one leaves it looking broken.
 	 */
@@ -8196,6 +8196,21 @@
 		statusLine(t(elEnrich.checked ? 'status-looking-up' : 'status-dropping-names'));
 		emit({ type: 'lookup', on: elEnrich.checked });
 	}
+
+	/**
+	 * The gap list's own buttons for the lookup. Buttons, so Autobuild does not
+	 * apply -- see openGaps(). Over a graph that has been looked up it asks
+	 * OpenAlex again, past the cache, and leaves the box alone: unticked, that
+	 * is an order for the next build.
+	 */
+	window.zgGapsLookup = function () {
+		let fresh = builtWith('enrich', elEnrich);
+		if (!fresh) elEnrich.checked = true;
+		syncEnabled();
+		statusLine(t('status-looking-up'));
+		emit({ type: 'lookup', on: true, fresh: fresh });
+		syncPending();
+	};
 
 	// Ticks the box the panel already owns rather than sending a scope of its
 	// own, so the control and the shortcut to it cannot drift apart.
@@ -9553,7 +9568,7 @@
 		// from its data-zg-title; if the panel is ahead of the graph, the
 		// button says so again, now in the user's language.
 		syncPending();
-		// And the bar's "What is missing", whose name turns over with the list:
+		// And the bar's "What's missing?", whose name turns over with the list:
 		// applyStatic() has just written the closed one's name on it.
 		syncGapsButton();
 		// The strategies' rows are built out of the payload and keep their

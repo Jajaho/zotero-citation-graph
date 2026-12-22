@@ -462,11 +462,17 @@ zotero-citation-graph-tab-title-selection-in = { $collection } · { $count ->
 
 ## Fehlende Werke: was die Sammlung zitiert und nicht besitzt.
 
-zotero-citation-graph-menu-gaps = Was fehlt
+zotero-citation-graph-menu-gaps = Was fehlt?
 zotero-citation-graph-menu-gaps-hide = Fehlendes ausblenden
 zotero-citation-graph-menu-gaps-hint = Werke, die deine Einträge zitieren und die diese Bibliothek nicht hat
-zotero-citation-graph-gaps-title = Fehlende Werke
+zotero-citation-graph-gaps-title = Was fehlt?
 zotero-citation-graph-gaps-close = Schließen
+zotero-citation-graph-gaps-lookup-first = Titel und Zitationszahlen bei OpenAlex nachschlagen
+zotero-citation-graph-gaps-lookup-again = Titel und Zitationszahlen erneut bei OpenAlex nachschlagen
+zotero-citation-graph-gaps-notice = Von einigen dieser Werke ist nur die DOI bekannt. Titel werden bei OpenAlex nachgeschlagen; gesendet werden nur DOIs und OpenAlex-IDs.
+zotero-citation-graph-gaps-notice-query = Titel nachschlagen
+zotero-citation-graph-gaps-notice-never = Nicht mehr anzeigen
+zotero-citation-graph-gaps-notice-dismiss = Ausblenden
 zotero-citation-graph-gaps-caption = Die Zahl sagt, wie viele deiner Einträge das Werk zitieren.
 zotero-citation-graph-gaps-empty = Nichts wird von zwei deiner Einträge zitiert und fehlt.
 zotero-citation-graph-gaps-building = Die Einträge werden noch gelesen…

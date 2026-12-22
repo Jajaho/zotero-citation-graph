@@ -159,7 +159,7 @@ const PANE_CSS = `
  * Told whenever a panel appears, collapses, expands or goes.
  *
  * One notifier rather than a call at each site, because the panel is opened and
- * put away by four different gestures -- a click on a node, "what is missing",
+ * put away by four different gestures -- a click on a node, "what's missing?",
  * core's own Toggle Item Pane in the sidenav, and the button in the top bar --
  * and the button has to say what the panel is doing whichever of them moved it.
  * A fifth added later would report itself for free; a fifth that had to remember

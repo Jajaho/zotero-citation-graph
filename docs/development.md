@@ -177,7 +177,7 @@ order included. See the whole thing over a real library with
 
 ## What's missing
 
-Right-click the canvas and pick **what is missing** for a ranked list of the works your papers
+Right-click the canvas and pick **What's missing?** for a ranked list of the works your papers
 cite and the library does not hold. It opens in the right-hand pane, in place of the item pane,
 and it is the same data the ghosts are drawn from — put in the one shape the canvas cannot
 manage, because on screen the interesting ones sit somewhere in a cloud of several thousand.
@@ -257,6 +257,16 @@ gap.
   without a rebuild is answered with the very same rows, and that redraw gives the button back.
 - **The close button** in the card's head is core's own cross (`16/universal/x-8.svg`) with an
   `aria-label`; it is a toolbarbutton with no label, so without an image it drew nothing.
+- **The notice under the title** says why some rows are bare DOIs, and its **Look up titles** button
+  runs the lookup. It is there while the graph has not been looked up and a listed work has no
+  title. **Dismiss** puts it away until the list is next opened; with **Don't show this again**
+  ticked, either button puts it away for good, in every graph
+  (`extensions.zotero.zoteroCitationGraph.gapsNoticeDismissed`). Opening the list does not run the
+  lookup by itself, because that reaches the network.
+- **The arrows in the card's head** do the same as the notice's button, and stay when it is gone.
+  Over a graph already looked up they ask OpenAlex again, writing the metadata cache without reading
+  it (`fresh` in `runLookup()`); a request that fails leaves the names that were there. Both buttons
+  go through the page (`zgGapsLookup`), whose checkbox the lookup is, and neither waits for Autobuild.
 - **The `+`** adds the work to Zotero through the same add-by-identifier path the ghost's own menu
   uses, so it needs a DOI and is disabled without one, and it asks the same two questions first.
   The work is then held and the row leaves the list by itself; cancel, and the row comes
@@ -587,7 +597,7 @@ used to be three builds.
 **The line it draws is control versus button.** A checkbox or a menu *states* something, and
 those go through `requestRebuild()` / `requestLookup()`, which is where the switch is read —
 the scope boxes, and the sizing menu that turns the lookup on because it has no counts to size
-by. A button is someone asking for the thing *now*, so Rebuild, *what is missing* and the empty
+by. A button is someone asking for the thing *now*, so Rebuild, *What's missing?* and the empty
 card's *include subcollections* call `rebuildNow()` and build regardless. Gating those would
 open an empty card beside a lit button, which is the feature not working rather than the feature
 waiting. `npm test` holds the line, because a new checkbox wired straight to `rebuildNow()`
@@ -608,7 +618,7 @@ for the next build and says nothing about this one, so everything that decides w
 goes through `builtWith(option, box)`, which reads the `options` the payload was stamped with:
 whether `render()` draws outside references, whether *Cited by ≥* and *hide outside names* have
 anything to act on, whether sizing by global citations still has its counts, what the gap list
-says about its own ranking, and whether *what is missing* needs a build before it has a list to
+says about its own ranking, and whether *What's missing?* needs a build before it has a list to
 show. Reading the boxes let the order leak — unticking *Outside refs* took every ghost off the
 canvas at the next repaint, for a build nobody had run.
 
@@ -1151,7 +1161,7 @@ is edited in, are both tedious to catch by clicking around a graph.
 | double click | isolate | isolate |
 | Ctrl-double-click | add its neighbourhood to the isolation, or take it out again | same |
 | drag | move it; it drifts back unless pinned | move it; it drifts back unless pinned |
-| the same four, on a row of **what is missing** | — | same as clicking the ghost itself |
+| the same four, on a row of **What's missing?** | — | same as clicking the ghost itself |
 | right click | Show in Library · Open PDF in new tab · Open in browser · Isolate · Add to isolation · Pin node here | Show details · Open in browser · Add to Zotero · Isolate · Add to isolation · Pin node here |
 
 **Picking** rings the node and draws the edges out of it at full strength,
@@ -1301,7 +1311,7 @@ publisher's `/full` still attached, which are the three steps the copy once
 lacked, as well as on the plain spellings.
 
 **Add to Zotero** appears in three places — the ghost's context menu, the detail
-card that menu's *Show details* opens, and the `+` in *what is missing* — and all
+card that menu's *Show details* opens, and the `+` in *What's missing?* — and all
 three end in the same dialog. The menu entry goes straight to it, because a
 right-click menu entry cannot be hit by accident. The detail card keeps its own
 button in front of it, because reading a reference and filing it are two
@@ -1373,17 +1383,17 @@ these entries:
 | entry | what it does |
 |---|---|
 | `Zoom to fit` | the same reframe as the ⤢ button in the top bar |
-| `What is missing` | opens the gap list beside the graph |
+| `What's missing?` | opens the gap list beside the graph |
 | `Group here` | plants an anchor at the pointer and asks what belongs at it |
 | `Export as SVG…` | saves the graph as drawn, with its legend, as a figure |
 | `Export as GraphML…` | saves the nodes, edges and layout for yEd, Gephi or a script |
 
 **Three of these are in the top bar too**, after the reframe button and a
-hairline: *What is missing*, and an Export button that opens the two exports
+hairline: *What's missing?*, and an Export button that opens the two exports
 under itself. A menu only a right click on *empty* canvas raises was where the
 plugin's two headline features were kept, and they were found by accident. The
 bar's buttons are the menu's own entries, not copies — `gapsEntry()` and
-`exportEntries()` build them for both — so the button is named *Hide what is
+`exportEntries()` build them for both — so the button is named *Hide what's
 missing* exactly when the menu's row is, whichever of the two, Escape or
 chrome's own close button last moved the list (`syncGapsButton()`). Its icon
 does not turn over with its name, and it is never drawn pressed: a button is
@@ -1815,7 +1825,7 @@ addon/
     main.js              menu registration, per-window setup, tab hooks
     graphTab.js          tab creation, the chrome<->content bridge, phased build
     itemPane.js          the in-tab item pane: core's own <item-details>, following the pointer
-    gapsPane.js          "what is missing", as a third page of the item pane's deck
+    gapsPane.js          "what's missing?", as a third page of the item pane's deck
     splitPane.js         the tab's side panel: how wide it is, and whether it is showing
     zoteroAdapter.js     the 4-method adapter over the live Zotero APIs
     pdfLinkCache.js      per-file cache of PDF /URI scans, in the data directory

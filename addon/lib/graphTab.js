@@ -1063,7 +1063,14 @@ async function handleMessage(win, tabID, scope, msg) {
 			// built, a second ask simply replaces the pass in flight; its
 			// generation is what tells the first to stop.
 			if (!entry.built) await runBuild(tabID);
-			else await runLookup(tabID);
+			else await runLookup(tabID, { fresh: !!msg.fresh });
+			break;
+		}
+		// The gap list's buttons for it. Handed to the page, whose checkbox it
+		// is -- unless a pass that ends in the lookup is already running.
+		case 'gaps-lookup': {
+			let entry = open_.get(tabID);
+			if (entry && !(entry.building && entry.options.enrich)) send(entry, 'zgGapsLookup', null);
 			break;
 		}
 		// The Stop button beside the progress bar. See stopBuild().
@@ -1818,8 +1825,10 @@ function emptyReason(scope, options) {
  * the layout the user is reading, and re-anneal it from nothing over the next
  * two phases -- all to apply a change that only ever writes names and citation
  * counts onto nodes that are already there.
+ *
+ * `fresh` asks again about works the cache already has an answer for.
  */
-async function runLookup(tabID) {
+async function runLookup(tabID, { fresh = false } = {}) {
 	let entry = open_.get(tabID);
 	if (!entry || !entry.built) return;
 
@@ -1841,12 +1850,16 @@ async function runLookup(tabID) {
 			send(entry, 'zgSetStatus', '');
 			return;
 		}
+		// From what the strategies found: the last pass left its list re-keyed,
+		// and an OpenAlex reference it had moved onto a DOI would not be asked
+		// about, or named, again.
+		built.ghostKeys = ghostKeysOf({ ...built.state, edges: built.derivedEdges });
 		if (!lookupKeys(built).length) {
 			send(entry, 'zgSetStatus', l10n.t('lookup-nothing'));
 			return;
 		}
 		// One phase, and the whole of this pass.
-		await lookUpNames(entry, alive, built, progressFor(entry, alive, [l10n.t('lookup-phase')]));
+		await lookUpNames(entry, alive, built, progressFor(entry, alive, [l10n.t('lookup-phase')]), fresh);
 	}
 	catch (e) {
 		// As runBuild(): a pass that threw must not leave "Looking up…" on the
@@ -1975,7 +1988,7 @@ function consolidateRefs(state, edges) {
  * build that produced it and by a later switch-on, so the two cannot disagree
  * about what a named graph looks like.
  */
-async function lookUpNames(entry, alive, built, progress) {
+async function lookUpNames(entry, alive, built, progress, fresh = false) {
 	let { state, baseMeta, heldByDoiKey } = built;
 	let status = (text) => {
 		if (alive()) send(entry, 'zgSetStatus', text);
@@ -1988,7 +2001,8 @@ async function lookUpNames(entry, alive, built, progress) {
 	let chain = enricherList();
 	let enriched = await cg.enrich(toLookUp, {
 		enable: chain,
-		cache: metaCache,
+		// Asked again, the cache is written and not read.
+		cache: fresh ? { get: () => null, set: (k, m) => metaCache.set(k, m) } : metaCache,
 		providers: { openalex: { apiKey: pref('openalex.apiKey') || null } },
 		onProgress: throttle((p) => {
 			status(l10n.t('lookup-progress', p));
@@ -1998,6 +2012,10 @@ async function lookUpNames(entry, alive, built, progress) {
 	await metaCache.flush();
 	if (!alive()) return;
 
+	// A request that failed takes no name away that an earlier pass had found.
+	for (let key of toLookUp) {
+		if (!enriched.metadata[key] && state.metadata[key]) enriched.metadata[key] = state.metadata[key];
+	}
 	state.metadata = enriched.metadata;
 	// Named now, so the OpenAlex references can join the nodes their DOIs
 	// already have. Over the derived edges, so a second pass starts clean.
@@ -2561,7 +2579,7 @@ async function adoptAdded(entry, ghostKey, item, names) {
  * A SELECTION graph is different in kind, and deliberately so. Its papers are
  * the ones someone picked, and the only way a paper arrives afterwards is by
  * being added FROM this graph -- the ghost's menu, its detail card, or the + in
- * "what is missing". That is an explicit act about this graph, unlike filing
+ * "what's missing?". That is an explicit act about this graph, unlike filing
  * something into an unrelated collection, so the paper joins: the key goes into
  * the frozen pick and the ghost is adopted in place. Its names are every
  * collection in the library holding it, which is what a selection colours by,

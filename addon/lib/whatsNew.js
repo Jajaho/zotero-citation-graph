@@ -28,6 +28,17 @@ const RELEASES = 'https://github.com/Jajaho/zotero-citation-graph/releases';
  */
 const NOTES = [
 	{
+		version: '0.82.0',
+		'en-US': [
+			'"What\'s missing?" now says why some works show only a DOI, and looks up their titles at the press of a button.',
+			'The arrows at the top of that list ask OpenAlex again, for current titles and citation counts.',
+		],
+		'de-DE': [
+			'„Was fehlt?“ erklärt jetzt, warum manche Werke nur eine DOI zeigen, und schlägt ihre Titel auf Knopfdruck nach.',
+			'Die Pfeile oben in dieser Liste fragen OpenAlex erneut nach aktuellen Titeln und Zitationszahlen.',
+		],
+	},
+	{
 		version: '0.81.1',
 		'en-US': [
 			'After an update, a card like this one shows what changed, the next time a graph opens.',

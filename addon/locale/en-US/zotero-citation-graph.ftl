@@ -177,7 +177,7 @@ zotero-citation-graph-side-toggle-show = Show the sidebar
 zotero-citation-graph-pane-toggle-show = Show the item pane
 
 # The bar's Export button, which opens the two export entries of the canvas
-# menu under itself. "What is missing" beside it has no string of its own: it
+# menu under itself. "What's missing?" beside it has no string of its own: it
 # is the menu's entry, and says menu-gaps or menu-gaps-hide as that does.
 zotero-citation-graph-export-hint = Export the graph
 
@@ -585,11 +585,19 @@ zotero-citation-graph-tab-title-selection-in = { $collection } · { $count ->
 
 ## The gap list: works the graph's papers cite and the library does not hold.
 
-zotero-citation-graph-menu-gaps = What is missing
-zotero-citation-graph-menu-gaps-hide = Hide what is missing
+zotero-citation-graph-menu-gaps = What's missing?
+zotero-citation-graph-menu-gaps-hide = Hide what's missing
 zotero-citation-graph-menu-gaps-hint = works your papers cite that this library does not hold
-zotero-citation-graph-gaps-title = Missing works
+zotero-citation-graph-gaps-title = What's missing?
 zotero-citation-graph-gaps-close = Close
+# The button in the list's header: the first lookup, and every one after it.
+zotero-citation-graph-gaps-lookup-first = Look up titles and citation counts on OpenAlex
+zotero-citation-graph-gaps-lookup-again = Look up titles and citation counts on OpenAlex again
+# The notice above the list while some works in it have no title yet.
+zotero-citation-graph-gaps-notice = Some of these works are known only by their DOI. Looking up titles asks OpenAlex, and sends nothing but DOIs and OpenAlex IDs.
+zotero-citation-graph-gaps-notice-query = Look up titles
+zotero-citation-graph-gaps-notice-never = Don't show this again
+zotero-citation-graph-gaps-notice-dismiss = Dismiss
 zotero-citation-graph-gaps-caption = The number is how many of your items cite the work.
 zotero-citation-graph-gaps-empty = Nothing is cited by two of your papers and missing.
 zotero-citation-graph-gaps-building = Still reading the items…

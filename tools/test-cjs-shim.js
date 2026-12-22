@@ -2141,7 +2141,7 @@ check('collapsing takes the whole panel away, and remembers the width', () => {
 /**
  * The bar's item pane toggle is drawn from what chrome pushes back, and chrome
  * pushes it from one notifier rather than from each of the four gestures that
- * move the panel -- a click on a node, "what is missing", core's own Toggle Item
+ * move the panel -- a click on a node, "what's missing?", core's own Toggle Item
  * Pane in the sidenav, and the button itself. A gesture that stopped going
  * through splitPane would leave the button lit over a collapsed pane, and
  * nothing about it would throw.
@@ -8729,7 +8729,7 @@ check('a build is watched by one scene at a time, each with a line of its own', 
 });
 
 /**
- * "What is missing" and the two exports were entries on a menu only a right
+ * "What's missing?" and the two exports were entries on a menu only a right
  * click on EMPTY canvas raises, and an isolation had nothing on screen to say
  * it was one or how to leave it. The bar now carries all three -- and the two
  * buttons are the menu's own entries, not copies of them.
@@ -8762,15 +8762,15 @@ check('the bar offers what the canvas menu offers, and says when the graph is is
 	// One entry for the menu and the button, and it is a switch.
 	let page = bar();
 	let entry = page.gapsEntry();
-	if (entry.label !== 'What is missing' || entry.icon !== 'gaps') throw new Error('closed: ' + JSON.stringify(entry));
+	if (entry.label !== "What's missing?" || entry.icon !== 'gaps') throw new Error('closed: ' + JSON.stringify(entry));
 	if (entry.run !== page.toggleGaps) throw new Error('the menu\'s entry and the bar\'s button do not share an action');
 	entry.run();
 	if (page.opened !== 1 || page.shut) throw new Error('the entry did not open the list');
 	entry = page.gapsEntry();
-	if (entry.label !== 'Hide what is missing' || entry.icon !== 'hide') throw new Error('open: ' + JSON.stringify(entry));
+	if (entry.label !== "Hide what's missing" || entry.icon !== 'hide') throw new Error('open: ' + JSON.stringify(entry));
 	// The button says what the entry says, to the eye and to a reader.
 	page.syncGapsButton();
-	if (page.elGapsToggle.title !== 'Hide what is missing' || page.elGapsToggle.attrs['aria-label'] !== 'Hide what is missing') {
+	if (page.elGapsToggle.title !== "Hide what's missing" || page.elGapsToggle.attrs['aria-label'] !== "Hide what's missing") {
 		throw new Error('the button still reads ' + JSON.stringify(page.elGapsToggle.title));
 	}
 	page.toggleGaps();
@@ -8834,7 +8834,7 @@ check('the bar offers what the canvas menu offers, and says when the graph is is
 		throw new Error('the canvas menu builds its own copy of an entry the bar also offers');
 	}
 	for (const [what, needle] of [
-		['"What is missing" in the bar', "elGapsToggle.addEventListener('click', toggleGaps);"],
+		['"What\'s missing?" in the bar', "elGapsToggle.addEventListener('click', toggleGaps);"],
 		['Export\'s menu', 'openMenu(exportEntries(), null, elExportMenu);'],
 		['a second press on Export closing its menu', 'if (e.detail && menuShut === elExportMenu) {'],
 		['the press that closes the menu being told from one that opens it', 'if (menuFor && menuFor.contains(e.target)) menuShut = menuFor;'],
@@ -9031,7 +9031,7 @@ check('a menu opened from the bar is worked from the keyboard, and gives the foc
  * With the switch off the graph must not change until Rebuild is pressed, so
  * every control that would spend a build on its own has to go through
  * requestRebuild()/requestLookup(), which are where the switch is read. The
- * buttons must NOT: Rebuild itself, "what is missing" and the empty card's
+ * buttons must NOT: Rebuild itself, "what's missing?" and the empty card's
  * "include subcollections" are each someone asking for the thing now, and one
  * of them gated is a card that opens empty or a button that looks broken.
  *
@@ -9085,7 +9085,7 @@ check('autobuild gates the controls that build by themselves, and no button', ()
 	// The two that tick a prerequisite on their way: the gap list, which has
 	// nothing to list without outside refs, and the empty card.
 	for (const [name, tick] of [
-		['what is missing', 'elIncludeExternal.checked = true;'],
+		['the gap list', 'elIncludeExternal.checked = true;'],
 		['the empty card', 'elRecursive.checked = true;'],
 	]) {
 		const after = js.slice(js.indexOf(tick) + tick.length);
@@ -9143,8 +9143,8 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 	}
 	if (page.elSizeBy.value !== 'global') throw new Error('an unticked lookup resized a graph that still has its counts');
 	page.openGaps();
-	if (rebuilds) throw new Error('"what is missing" rebuilt a graph that already has its outside references');
-	if (page.elIncludeExternal.checked) throw new Error('"what is missing" overruled a box set for the next build');
+	if (rebuilds) throw new Error('"what\'s missing?" rebuilt a graph that already has its outside references');
+	if (page.elIncludeExternal.checked) throw new Error('"what\'s missing?" overruled a box set for the next build');
 	const rows = sent.find(m => m.type === 'gaps-rows');
 	if (!rows || rows.lookup !== true) throw new Error('the list disowned the counts it was ranked with');
 
@@ -9158,7 +9158,7 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 	if (page.elSizeBy.value !== 'global') throw new Error('a lookup on its way lost the sizing that asked for it');
 	sent.length = 0;
 	page.openGaps();
-	if (rebuilds !== 1) throw new Error('"what is missing" opened an empty list beside a build that was never run');
+	if (rebuilds !== 1) throw new Error('"what\'s missing?" opened an empty list beside a build that was never run');
 	if (sent.find(m => m.type === 'gaps-rows').lookup !== false) throw new Error('the list claimed counts nobody fetched');
 
 	// The same boxes with nothing pending is a build already on its way: Autobuild
@@ -9173,7 +9173,7 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 	page.syncEnabled();
 	if (page.elSizeBy.value !== 'here') throw new Error('sizing by counts nobody has or wants');
 	page.openGaps();
-	if (rebuilds !== 2 || !page.elIncludeExternal.checked) throw new Error('"what is missing" no longer asks for outside references');
+	if (rebuilds !== 2 || !page.elIncludeExternal.checked) throw new Error('"what\'s missing?" no longer asks for outside references');
 
 	// A payload from before options were stamped: the box is the only record.
 	page.raw = { external: [] };
@@ -13611,6 +13611,145 @@ check('the what\'s-new card shows after an update, not on a new install, and onl
 
 	const html = fs.readFileSync(path.join(addonDir, 'content/graph.html'), 'utf8');
 	if (!/<div id="news"[^>]*hidden="hidden"/.test(html)) throw new Error('the card is on screen before anything asked for it');
+});
+
+/**
+ * The notice over a gap list with bare DOIs in it (#38): what it says it is
+ * for, its two buttons, and the three ways it is not there.
+ */
+check('a gap list with untitled works says so, and offers the lookup until told not to', async () => {
+	await l10nReady;
+	const gapsPane = require_('./lib/gapsPane.js');
+	const { win, element } = fakeWindow();
+	const entry = fakeEntry(win, element, 'tab-26');
+	const prefs = {};
+	Zotero.Prefs = { get: k => (k in prefs ? prefs[k] : 400), set: (k, v) => { prefs[k] = v; } };
+	const KEY = 'zoteroCitationGraph.gapsNoticeDismissed';
+	const sent = [];
+	const draw = (lookup, title) => gapsPane.rows(entry, {
+		rows: [{ key: 'doi:a', ns: 'doi', id: '10.1/a', citedBy: 3, title: 'Named' },
+			{ key: 'doi:b', ns: 'doi', id: '10.1/b', citedBy: 2, title: title || null }],
+		total: 2, lookup,
+	}, msg => sent.push(msg));
+
+	gapsPane.open(entry, () => {});
+	const box = entry.itemPane.gaps.box;
+	const { box: notice, never } = entry.itemPane.gaps.notice;
+	if (!notice.hidden) throw new Error('a notice before there were rows to say it of');
+	draw(false);
+	if (notice.hidden) throw new Error('no notice over a bare DOI');
+	// Under the heading, above everything else.
+	if (box.children[1] !== notice) throw new Error('the notice is not under the heading');
+	const again = box.querySelector('.zg-gaps-lookup');
+	if (!/on OpenAlex$/.test(again.getAttribute('aria-label'))) throw new Error('the first lookup reads ' + again.getAttribute('aria-label'));
+
+	// Both buttons ask the page for the same thing.
+	box.querySelector('.zg-gaps-notice-query').fire('click', {});
+	again.fire('command', {});
+	if (JSON.stringify(sent) !== '[{"type":"gaps-lookup"},{"type":"gaps-lookup"}]') throw new Error(JSON.stringify(sent));
+	if (KEY in prefs) throw new Error('remembered without being asked to');
+
+	// Looked up, or nothing bare in it: nothing to say. The button stays.
+	draw(true);
+	if (!notice.hidden) throw new Error('the notice outlived the lookup');
+	if (!/again$/.test(again.getAttribute('tooltiptext'))) throw new Error('a second lookup reads ' + again.getAttribute('tooltiptext'));
+	draw(false, 'Named too');
+	if (!notice.hidden) throw new Error('a notice over a list of titles');
+
+	// Dismissed: gone through every later payload, back at the next opening,
+	// over the very same rows.
+	draw(false);
+	const dismiss = box.querySelector('.zg-gaps-notice-dismiss');
+	dismiss.fire('click', {});
+	draw(false);
+	if (!notice.hidden) throw new Error('dismissed, and drawn again');
+	gapsPane.close(entry);
+	gapsPane.open(entry, () => {});
+	draw(false);
+	if (notice.hidden) throw new Error('one dismissal was taken for all of them');
+
+	// With the box ticked: for good.
+	never.checked = true;
+	dismiss.fire('click', {});
+	if (prefs[KEY] !== true) throw new Error('not remembered');
+	gapsPane.close(entry);
+	gapsPane.open(entry, () => {});
+	draw(false);
+	if (!notice.hidden) throw new Error('shown again');
+});
+
+check('the gap list\'s lookup runs past Autobuild, and asks again only over a graph that has names', () => {
+	const press = (built, checked) => {
+		const sent = [];
+		const page = liftAssigned('zgGapsLookup', {
+			elEnrich: { checked },
+			builtWith: () => built,
+			syncEnabled: () => {}, syncPending: () => {}, statusLine: () => {}, t: id => id,
+			emit: msg => sent.push(msg),
+		});
+		page.window.zgGapsLookup('null');
+		return JSON.stringify(sent) + page.elEnrich.checked;
+	};
+	const first = '[{"type":"lookup","on":true,"fresh":false}]true';
+	if (press(false, false) !== first || press(false, true) !== first) throw new Error('first: ' + press(false, false));
+	if (press(true, true) !== '[{"type":"lookup","on":true,"fresh":true}]true') throw new Error('again: ' + press(true, true));
+	// Unticked for the next build is an order this does not overrule.
+	if (press(true, false) !== '[{"type":"lookup","on":true,"fresh":true}]false') throw new Error('pending: ' + press(true, false));
+});
+
+checkAlone('a lookup asked for again passes the cache, and loses no name it had', async () => {
+	await l10nReady;
+	const papers = backlogPapers();
+	stubLibrary({ 1: papers[0], 2: papers[1] });
+	stubCollections();
+	Zotero.Libraries = { get: () => ({ editable: true }) };
+	// The held paper cites a work that OpenAlex names by its own ID first and
+	// by its DOI once it is looked up.
+	let title = 'First title';
+	let down = false;
+	let asked = 0;
+	const realFetch = harnessFetch;
+	harnessFetch = async (url) => {
+		asked++;
+		if (down) throw new Error('offline');
+		return fakeOpenAlex([
+			{ id: 'https://openalex.org/W77', doi: 'https://doi.org/10.5555/another', display_name: 'Another paper entirely',
+				publication_year: 2020, authorships: [], cited_by_count: 5, referenced_works: ['https://openalex.org/W99'] },
+			{ id: 'https://openalex.org/W99', doi: 'https://doi.org/10.5555/ghost', display_name: title,
+				publication_year: 2001, authorships: [], cited_by_count: 7, referenced_works: [] },
+		])(url);
+	};
+	try {
+		const tab = await fakeLiveTab({ collection: liveCollection(papers) });
+		await tab.built();
+		await until('the first build letting go', () => tab.sent('zgSetProgress').pop() === null);
+		const pass = async (msg) => {
+			const from = tab.calls.length;
+			asked = 0;
+			tab.emit(msg);
+			const done = await tab.built(from);
+			await until('the pass letting go', () => tab.calls.slice(from).filter(c => c.fn === 'zgSetProgress').map(c => c.value).pop() === null);
+			return done.external.map(x => x.key + '=' + x.title).join();
+		};
+		let got = await pass({ type: 'rebuild', options: { includeExternal: true, openalexRefs: true, enrich: true } });
+		if (got !== 'doi:10.5555/ghost=First title') throw new Error('built: ' + got);
+
+		title = 'Second title';
+		got = await pass({ type: 'lookup', on: true, fresh: true });
+		if (!asked || got !== 'doi:10.5555/ghost=Second title') throw new Error('asked again (' + asked + '): ' + got);
+
+		// Refused, it costs nothing that was there.
+		down = true;
+		got = await pass({ type: 'lookup', on: true, fresh: true });
+		if (!asked || got !== 'doi:10.5555/ghost=Second title') throw new Error('a failed pass (' + asked + '): ' + got);
+
+		// The list's buttons go to the page, whose checkbox it is.
+		tab.emit({ type: 'gaps-lookup' });
+		if (tab.sent('zgGapsLookup').length !== 1) throw new Error('the page was not asked');
+	}
+	finally {
+		harnessFetch = realFetch;
+	}
 });
 
 Promise.all(pending).then(() => {
