@@ -12,6 +12,7 @@
 [![Downloads](https://img.shields.io/github/downloads/Jajaho/zotero-citation-graph/total)](https://github.com/Jajaho/zotero-citation-graph/releases)
 ![Zotero 10–11](https://img.shields.io/badge/Zotero-10%E2%80%9311-CC2936)
 [![License: AGPL-3.0](https://img.shields.io/github/license/Jajaho/zotero-citation-graph)](LICENSE)
+[![Zotero Plugins grade](https://zoteroplugins.org/badge/zotero-citation-graph.svg)](https://zoteroplugins.org/p/zotero-citation-graph)
 
 <img src="docs/media/trailer-studio.gif" width="880" alt="A Zotero collection's citation graph rising out of the Zotero window, then zooming in, lighting up one paper's citations, and listing the works the collection cites but does not hold">
 
@@ -54,8 +55,8 @@ Then fear no longer: *Citation Graph for Zotero* is for you.
 ## Requirements
 
 
-- **[![Zotero 10+](https://img.shields.io/badge/Zotero-10+-CC2936?logo=zotero&logoColor=white)](https://www.zotero.org/download/) or later** on Windows, macOS or Linux.
-- **No network needed** to connect the papers you hold locally. Some additional
+- ![Zotero 10–11](https://img.shields.io/badge/Zotero-10%E2%80%9311-CC2936) on Windows, macOS or Linux.
+- **No network needed** to work with the papers you hold locally. Some additional
   features, such as the OpenAlex strategies, go online and are off by default;
   see [Referencing Strategies](#referencing-strategies).
 
