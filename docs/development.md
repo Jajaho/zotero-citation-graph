@@ -71,7 +71,7 @@ knowing before reading the graph:
   node, plus a title, authors and a global citation count in the tooltip. It is one batched
   request per 50 DOIs, works without an API key, and is the only network access the plugin makes.
   A request that fails costs its own batch: the batches that were answered are named and cached,
-  and the next build asks only for the rest.
+  and the next press asks only for the rest.
 
 There are a lot of them, and the long tail is noise. Measured library-wide:
 
@@ -593,8 +593,9 @@ used to be three builds.
 those go through `requestRebuild()`, which is where the switch is read. A button is someone asking for the thing *now*, so Rebuild, *What's missing?* and the empty
 card's *include subcollections* call `rebuildNow()` and build regardless. Gating those would
 open an empty card beside a lit button, which is the feature not working rather than the feature
-waiting. **Query node metadata** derives nothing, so the switch does not apply to it either, nor to
-the sizing menu running it for its counts. `npm test` holds the line, because a new checkbox wired straight to `rebuildNow()`
+waiting. **Query node metadata** is a button too, and asks at once. Sizing by *global citations* is a
+menu that needs the same query, so with the switch off it lights Rebuild and the build that follows
+runs the query (`countsDue`); the nodes keep their sizes until the counts are there. `npm test` holds the line, because a new checkbox wired straight to `rebuildNow()`
 would rebuild under someone who had switched exactly that off, and nothing on screen would say
 which control did it.
 

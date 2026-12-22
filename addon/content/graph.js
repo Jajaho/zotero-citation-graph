@@ -823,6 +823,9 @@
 	// Whether this tab has asked OpenAlex about its nodes. Ahead of the graph
 	// on screen while the answer is on its way: see queried().
 	let enrich = false;
+	// Sizing by global citations was chosen with Autobuild off, and the query
+	// for its counts waits for Rebuild. See syncPending().
+	let countsDue = false;
 	let elOpenAlexRefs = el('openalex-refs');
 	let elOpenAlexCount = el('openalex-refs-count');
 	let elRefStrings = el('ref-strings');
@@ -1022,6 +1025,7 @@
 		// with. Copying those back would quietly untick what the user had just
 		// asked for. See syncPending().
 		if (raw.options) enrich = !!raw.options.enrich;
+		if (queried()) countsDue = false;
 		if (raw.options && !pending) {
 			elRecursive.checked = !!raw.options.recursive;
 			elIncludeExternal.checked = !!raw.options.includeExternal;
@@ -3488,7 +3492,9 @@
 		if (paneEngaged && (dropped || heldOnScreen !== was)) sendSelection();
 		// The two colouring controls, read here rather than per node per frame.
 		// See colorGen -- the recoloured() below is what makes the new values take.
-		sizeMode = elSizeBy.value;
+		// Global citations waits for the first count to arrive: without one every
+		// node is the same unknown dot, so the sizes stay as they are.
+		if (elSizeBy.value !== 'global' || counts.length) sizeMode = elSizeBy.value;
 		colorMode = elColorBy.value;
 		// The adjacency lit() walks has just been rebuilt out of these edges,
 		// and every colour on the graph was decided by what render() just read.
@@ -8067,14 +8073,16 @@
 
 		// Nothing has a global count until the query has run, so sizing by one
 		// would flatten every node to the same "unknown" dot. Not while it is
-		// in flight: the mode the user just picked has to survive the wait.
-		if (!enrich && elSizeBy.value === 'global') elSizeBy.value = 'here';
+		// in flight or waiting for Rebuild: the mode the user just picked has to
+		// survive the wait.
+		if (!enrich && !countsDue && elSizeBy.value === 'global') elSizeBy.value = 'here';
 		syncQueryButton();
 	}
 
-	/** Whether the graph on screen has been through "Query node metadata". */
+	/** Whether "Query node metadata" has been answered for every work on screen.
+	 *  A rebuild asks OpenAlex nothing, so a work new to it makes this false. */
 	function queried() {
-		return !!(raw && raw.options && raw.options.enrich);
+		return !!(raw && raw.options && raw.options.enrich && !raw.unasked);
 	}
 
 	/** The one button, for the first query and for asking again. */
@@ -8139,7 +8147,7 @@
 		let want = scopeOptions();
 		let built = raw && raw.options;
 		pending = !elAutobuild.checked && !!built
-			&& Object.keys(want).some(k => !!built[k] !== want[k]);
+			&& (countsDue || Object.keys(want).some(k => !!built[k] !== want[k]));
 		elRebuild.classList.toggle('pending', pending);
 		// The same bargain word() strikes, and for a tooltip the markup already
 		// carries the English: before the strings land t() answers with the id
@@ -8170,11 +8178,28 @@
 		rebuildNow();
 	}
 
+	/**
+	 * The same gate for the sizing menu, which needs a query rather than a
+	 * build. With Autobuild off, the next build runs it.
+	 */
+	function requestCounts() {
+		countsDue = elSizeBy.value === 'global' && !queried();
+		if (!countsDue || !elAutobuild.checked) {
+			syncPending();
+			return;
+		}
+		queryMetadata();
+	}
+
 	/** The button's own path, which builds whatever the switch says. */
 	function rebuildNow() {
+		// The one query a rebuild runs: the counts the sizing menu is waiting for.
+		let lookup = countsDue;
+		if (lookup) enrich = true;
+		countsDue = false;
 		syncEnabled();
 		statusLine(t('status-rebuilding'));
-		emit({ type: 'rebuild', options: scopeOptions() });
+		emit({ type: 'rebuild', options: scopeOptions(), lookup });
 		// Still pending until the payload lands: the graph being read is the
 		// old one for as long as the new one takes.
 		syncPending();
@@ -8186,14 +8211,17 @@
 	 * which has no global counts to size by without it.
 	 *
 	 * It derives nothing -- no item joins or leaves the collection for it, and
-	 * no edge is found or lost -- so it is not a rebuild and Autobuild does not
-	 * apply. Chrome runs it as one phase over the graph already on screen, which
-	 * is what lets the layout survive it. Over a graph that has been queried it
-	 * asks OpenAlex again, past the cache.
+	 * no edge is found or lost -- so it is not a rebuild: chrome runs it as one
+	 * phase over the graph already on screen, which is what lets the layout
+	 * survive it. Being a button it acts at once whatever Autobuild says; the
+	 * menu is a control, and asks the switch first. Over a graph that has been
+	 * queried it asks OpenAlex again, past the cache.
 	 */
 	function queryMetadata() {
 		enrich = true;
+		countsDue = false;
 		syncEnabled();
+		syncPending();
 		statusLine(t('status-looking-up'));
 		emit({ type: 'lookup', fresh: queried() });
 	}
@@ -8326,9 +8354,8 @@
 		// Picking "global citations" IS the request for the counts it needs, so
 		// it fetches them instead of refusing to be picked until someone finds
 		// the button that would have allowed it. The graph rescales itself
-		// when the lookup lands; until then every node is the same unknown dot,
-		// which is what the status line is reporting on.
-		if (elSizeBy.value === 'global' && !enrich) queryMetadata();
+		// when the lookup lands.
+		requestCounts();
 		// Sizing changes node radii, and the collision force caches the radii
 		// it was built with -- but render() compares the new ones against the
 		// drawn ones and re-registers it itself, so a size change that alters

@@ -103,7 +103,8 @@ const DEFAULT_OPTIONS = {
 // panel; `pane` is splitPane.js's record for that panel and `itemPane` is
 // what is in it. `built` is the last completed derivation, which runLookup()
 // names in place; `building` says whether a build owns the tab, since a
-// lookup must not push over one.
+// lookup must not push over one. `asking` is a lookup that was asked for and
+// has not ended, as { fresh }: only that makes a build end in one.
 // `selection` is what the tab answers when Zotero asks which items are
 // selected -- see lib/tabContext.js.
 let open_ = new Map();
@@ -1041,6 +1042,12 @@ async function handleMessage(win, tabID, scope, msg) {
 		case 'rebuild': {
 			let entry = open_.get(tabID);
 			if (entry) Object.assign(entry.options, knownOptions(msg.options));
+			// Sizing by global citations, chosen with Autobuild off, has been
+			// waiting for this build to fetch its counts.
+			if (entry && msg.lookup) {
+				entry.options.enrich = true;
+				entry.asking = entry.asking || { fresh: false };
+			}
 			if (entry) saveTabData(entry);
 			await runBuild(tabID);
 			break;
@@ -1054,12 +1061,17 @@ async function handleMessage(win, tabID, scope, msg) {
 			let entry = open_.get(tabID);
 			if (!entry) break;
 			// A pass that ends in the lookup is already running.
-			if (entry.building && entry.options.enrich) break;
+			if (entry.asking) break;
 			entry.options.enrich = true;
 			saveTabData(entry);
-			// Nothing settled to add to: no build has got as far as its graph.
-			if (!entry.built) await runBuild(tabID);
-			else await runLookup(tabID, { fresh: !!msg.fresh });
+			if (entry.built && !entry.building) {
+				await runLookup(tabID, { fresh: !!msg.fresh });
+				break;
+			}
+			// Nothing settled to add to yet: the build that is running ends in
+			// the lookup, or one is started that does.
+			entry.asking = { fresh: !!msg.fresh };
+			if (!entry.building) await runBuild(tabID);
 			break;
 		}
 		// The button on the gap list's notice, which is the page's button.
@@ -1360,6 +1372,7 @@ async function runBuild(tabID) {
 		// just put up.
 		if (alive()) {
 			entry.building = false;
+			entry.asking = null;
 			send(entry, 'zgSetProgress', null);
 		}
 	}
@@ -1390,8 +1403,9 @@ async function runBuild(tabID) {
  * runLookup() and stopBuild().
  *
  * `labels`, and `steps`, which is how many of them there are, are what the
- * options promise, which can be one more than what happens: a build with the lookup switched on and nothing to look up ends a
- * phase early. A bar that finishes early is the right way round to be wrong.
+ * build was asked for, which can be one more than what happens: a build that
+ * was to end in a lookup and has nothing to look up ends a phase early. A bar
+ * that finishes early is the right way round to be wrong.
  */
 function progressFor(entry, alive, labels) {
 	let steps = labels.length;
@@ -1456,6 +1470,7 @@ function stopBuild(entry) {
 	if (!entry.building) return;
 	entry.generation++;
 	entry.building = false;
+	entry.asking = null;
 	send(entry, 'zgSetProgress', null);
 	settle(entry, { stopped: true });
 	send(entry, 'zgSetStatus', '');
@@ -1530,6 +1545,9 @@ async function buildPhases(entry, alive) {
 		// the moment it ran.
 		described: Object.create(null),
 		heldCounts: Object.create(null),
+		// Whether some work here has no answer from OpenAlex, which is what the
+		// page's button reads. Until this build knows, what the last one said.
+		unasked: entry.pushed ? entry.pushed.state.unasked !== false : true,
 		// How many rows the user picked, for a selection; null for a collection,
 		// where the question does not arise. Filled by phase 1 below.
 		picked: null,
@@ -1569,7 +1587,8 @@ async function buildPhases(entry, alive) {
 	let phases = [loading, l10n.t('build-reading-text'), l10n.t('build-scanning-pdfs')];
 	if (options.openalexRefs) phases.push(l10n.t('build-openalex-references'));
 	if (options.refStrings) phases.push(l10n.t('build-reading-references'));
-	if (options.enrich) phases.push(l10n.t('lookup-phase'));
+	let endsInLookup = !!entry.asking;
+	if (endsInLookup) phases.push(l10n.t('lookup-phase'));
 	let progress = progressFor(entry, alive, phases);
 
 	// --- phase 1: nodes -------------------------------------------------
@@ -1758,21 +1777,35 @@ async function buildPhases(entry, alive) {
 	// found; a lookup may re-key OpenAlex references onto DOIs over a copy of
 	// it, and the next lookup starts from it again.
 	state.edges = edges;
-	entry.built = { state, baseMeta, derivedEdges: edges, ghostKeys: ghostKeysOf(state), heldByDoiKey };
+	entry.built = { state, baseMeta, derivedEdges: edges, heldByDoiKey };
 
-	let toLookUp = options.enrich ? lookupKeys(entry.built) : [];
-	push(edges, { phase: toLookUp.length ? 'edges' : 'done', ...baseMeta });
+	// A graph that was queried before keeps the names it was given, out of the
+	// cache. What the cache does not hold stays bare until the button is
+	// pressed again: a rebuild asks OpenAlex nothing by itself.
+	if (options.enrich) {
+		let metaCache = await MetadataCache.forProfile().load();
+		if (!alive()) return;
+		let keys = lookupKeys(entry.built);
+		let { metadata } = await cg.enrich(keys, { enable: enricherList(), offline: true, cache: metaCache });
+		if (!alive()) return;
+		applyNames(entry.built, metadata);
+		state.unasked = keys.some(k => !metadata[k]);
+	}
+	let lookup = entry.asking && lookupKeys(entry.built).length > 0;
+	push(state.edges, { phase: lookup ? 'edges' : 'done', ...baseMeta });
 	logMeta('pdf-links', pdfResult);
 
 	// --- phase 4: name the ghosts ---------------------------------------
-	// Last on purpose: it is the only network phase, it is optional, and a
+	// Only when it was asked for. Last on purpose: it is optional, and a
 	// failure here must cost names and nothing else -- the graph is already
 	// on screen and correct by this point.
-	if (!toLookUp.length) {
+	if (!lookup) {
 		if (alive()) status(endLine(entry, baseMeta.errors, []));
 		return;
 	}
-	await lookUpNames(entry, alive, entry.built, progress);
+	// Asked for while the build ran, it is a phase the build did not announce.
+	if (!endsInLookup) progress = progressFor(entry, alive, [l10n.t('lookup-phase')]);
+	await askForNames(entry, alive, entry.built, progress, entry.asking.fresh);
 }
 
 /**
@@ -1832,18 +1865,15 @@ async function runLookup(tabID, { fresh = false } = {}) {
 	let built = entry.built;
 
 	entry.building = true;
+	entry.asking = { fresh };
 	clearQuota(entry);
 	try {
-		// From what the strategies found: the last pass left its list re-keyed,
-		// and an OpenAlex reference it had moved onto a DOI would not be asked
-		// about, or named, again.
-		built.ghostKeys = ghostKeysOf({ ...built.state, edges: built.derivedEdges });
 		if (!lookupKeys(built).length) {
 			send(entry, 'zgSetStatus', l10n.t('lookup-nothing'));
 			return;
 		}
 		// One phase, and the whole of this pass.
-		await lookUpNames(entry, alive, built, progressFor(entry, alive, [l10n.t('lookup-phase')]), fresh);
+		await askForNames(entry, alive, built, progressFor(entry, alive, [l10n.t('lookup-phase')]), fresh);
 	}
 	catch (e) {
 		// As runBuild(): a pass that threw must not leave "Looking up…" on the
@@ -1854,6 +1884,7 @@ async function runLookup(tabID, { fresh = false } = {}) {
 	finally {
 		if (alive()) {
 			entry.building = false;
+			entry.asking = null;
 			send(entry, 'zgSetProgress', null);
 		}
 	}
@@ -1863,9 +1894,14 @@ async function runLookup(tabID, { fresh = false } = {}) {
  * What one lookup pass asks about: every ghost that needs a name, and every
  * held item that needs only its global count. One batched pass, because doiKey
  * is the address space both live in.
+ *
+ * From what the strategies found: naming re-keys the list it leaves behind,
+ * and an OpenAlex reference it had moved onto a DOI would not be asked about,
+ * or named, again.
  */
 function lookupKeys(built) {
-	return [...new Set([...built.ghostKeys, ...built.heldByDoiKey.keys()])];
+	let ghosts = ghostKeysOf({ ...built.state, edges: built.derivedEdges });
+	return [...new Set([...ghosts, ...built.heldByDoiKey.keys()])];
 }
 
 /**
@@ -1968,12 +2004,34 @@ function consolidateRefs(state, edges) {
 }
 
 /**
- * The naming phase itself, over a build that already exists. Shared by the
- * build that produced it and by a later switch-on, so the two cannot disagree
- * about what a named graph looks like.
+ * Put names and counts on a build. Shared by a rebuild, which has them from
+ * the cache, and by a lookup, which asked, so the two cannot disagree about
+ * what a named graph looks like.
  */
-async function lookUpNames(entry, alive, built, progress, fresh = false) {
-	let { state, baseMeta, heldByDoiKey } = built;
+function applyNames(built, metadata) {
+	let { state, heldByDoiKey } = built;
+	state.metadata = metadata;
+	// Named now, so the OpenAlex references can join the nodes their DOIs
+	// already have. Over the derived edges, so a second pass starts clean.
+	state.edges = built.derivedEdges;
+	rekeyByDoi(state, heldByDoiKey);
+	// Again, now that the DOI ghosts are named: a `ref:` node whose work is
+	// held under a DOI could not be recognised as the same work until that DOI
+	// had a title to compare against.
+	state.edges = consolidateRefs(state, state.edges);
+	state.heldCounts = Object.create(null);
+	for (let [doiKey, itemKey] of heldByDoiKey) {
+		let m = metadata[doiKey];
+		if (m && m.citedByGlobal != null) state.heldCounts[itemKey] = m.citedByGlobal;
+	}
+}
+
+/**
+ * The lookup itself, over a build that already exists: the last phase of a
+ * build it was asked for during, or a pass of its own.
+ */
+async function askForNames(entry, alive, built, progress, fresh) {
+	let { state, baseMeta } = built;
 	let status = (text) => {
 		if (alive()) send(entry, 'zgSetStatus', text);
 	};
@@ -2000,21 +2058,10 @@ async function lookUpNames(entry, alive, built, progress, fresh = false) {
 	for (let key of toLookUp) {
 		if (!enriched.metadata[key] && state.metadata[key]) enriched.metadata[key] = state.metadata[key];
 	}
-	state.metadata = enriched.metadata;
-	// Named now, so the OpenAlex references can join the nodes their DOIs
-	// already have. Over the derived edges, so a second pass starts clean.
-	state.edges = built.derivedEdges;
-	rekeyByDoi(state, heldByDoiKey);
-	// Again, now that the lookup has named the DOI ghosts: a `ref:` node whose
-	// work is held under a DOI could not be recognised as the same work until
-	// that DOI had a title to compare against.
-	state.edges = consolidateRefs(state, state.edges);
-	built.ghostKeys = ghostKeysOf(state);
-	state.heldCounts = Object.create(null);
-	for (let [doiKey, itemKey] of heldByDoiKey) {
-		let m = enriched.metadata[doiKey];
-		if (m && m.citedByGlobal != null) state.heldCounts[itemKey] = m.citedByGlobal;
-	}
+	applyNames(built, enriched.metadata);
+	// A work OpenAlex has no record of was asked about; one in a request that
+	// failed was not.
+	state.unasked = enriched.meta.errors.length > 0 && toLookUp.some(k => !enriched.metadata[k]);
 
 	pushData(entry, state, { phase: 'done', ...baseMeta, enrich: enriched.meta });
 	Zotero.debug(`[zotero-citation-graph] enrich -> ${enriched.meta.resolved}/${enriched.meta.requested}`
@@ -2079,7 +2126,10 @@ function endLine(entry, buildErrors, lookupErrors) {
 	let hours = hoursUntilReset(detail.resetSeconds);
 	if (detail.keyless === false) return l10n.t('openalex-quota-keyed', { hours });
 
-	entry.quota = { pass: fromBuild.some(e => e.code === QUOTA) ? 'build' : 'lookup' };
+	entry.quota = {
+		pass: fromBuild.some(e => e.code === QUOTA) ? 'build' : 'lookup',
+		lookup: (lookupErrors || []).some(e => e && e.code === QUOTA),
+	};
 	send(entry, 'zgSetQuota', { hours });
 	return failureLine(all.filter(e => e.code !== QUOTA));
 }
@@ -2126,10 +2176,14 @@ function clearQuota(entry) {
 async function resumeAfterQuota(tabID) {
 	let entry = open_.get(tabID);
 	if (!entry || !entry.quota) return;
-	let { pass } = entry.quota;
+	let { pass, lookup } = entry.quota;
 	clearQuota(entry);
-	if (pass === 'lookup' && entry.built) await runLookup(tabID);
-	else await runBuild(tabID);
+	if (pass === 'lookup' && entry.built) {
+		await runLookup(tabID);
+		return;
+	}
+	if (lookup) entry.asking = { fresh: false };
+	await runBuild(tabID);
 }
 
 /**
@@ -2166,6 +2220,8 @@ function pushData(entry, state, meta, options = entry.options) {
 			? { key: scope.collection.key, name: scope.collection.name }
 			: null,
 		options,
+		// Whether "Query node metadata" still has something to ask about.
+		unasked: state.unasked !== false,
 		// citedByGlobal is folded in rather than carried on the item objects
 		// themselves, so the adapter's output stays exactly what the CLI sees.
 		items: state.items.map(it => (state.heldCounts[it.key] != null
@@ -2531,7 +2587,6 @@ async function adoptAdded(entry, ghostKey, item, names) {
 	let m = state.metadata[ghostKey];
 	if (m && m.citedByGlobal != null) state.heldCounts[record.key] = m.citedByGlobal;
 	entry.built.heldByDoiKey.set(ghostKey, record.key);
-	entry.built.ghostKeys = entry.built.ghostKeys.filter(k => k !== ghostKey);
 	// A selection's pick grows by exactly this one paper, and the next rebuild
 	// -- which is what reads the new paper's own PDF for what IT cites -- finds
 	// it because of this line. saveTabData() puts it where a restart can read

@@ -2736,7 +2736,6 @@ function fakeAddedTab() {
 		built: {
 			state,
 			baseMeta: { items: 1, perProvider: {}, errors: [] },
-			ghostKeys: ['doi:10.5555/outside'],
 			heldByDoiKey: new Map(),
 		},
 	};
@@ -2771,7 +2770,6 @@ check('an added paper is folded into the graph, not re-derived from it', async (
 		throw new Error('meta.adopted: ' + JSON.stringify(out.meta.adopted));
 	}
 	// A later lookup asks about it as a held item rather than as a ghost.
-	if (entry.built.ghostKeys.length) throw new Error('still a ghost to the lookup');
 	if (entry.built.heldByDoiKey.get('doi:10.5555/outside') !== 'BBBBBBBB') {
 		throw new Error('the lookup cannot address it by DOI any more');
 	}
@@ -9054,7 +9052,7 @@ check('autobuild gates the controls that build by themselves, and no button', ()
 	if (!foot.includes('id="rebuild"')) throw new Error('#rebuild left the foot');
 
 	// The gate, an early return that sends nothing.
-	for (const fn of ['requestRebuild']) {
+	for (const fn of ['requestRebuild', 'requestCounts']) {
 		const from = js.indexOf('function ' + fn + '() {');
 		if (from < 0) throw new Error(fn + '() is gone');
 		// One tab in is where a function of the page's IIFE closes; every brace
@@ -9120,6 +9118,7 @@ check('with Autobuild off, a scope box not built yet changes nothing on screen',
 			raw: { options: { includeExternal: true, enrich: true }, external: [], meta: { phase: 'done' } },
 			elIncludeExternal: { checked: false },
 			enrich: true,
+			countsDue: false,
 			elMinCites: { disabled: false },
 			elHideGhostNames: { disabled: false },
 			elSizeBy: { value: 'global' },
@@ -13683,7 +13682,7 @@ check('one button queries the node metadata, and becomes the one that asks again
 	const text = { textContent: '' };
 	const worn = new Set();
 	const page = liftPage({ functions: ['queryMetadata', 'queried', 'syncQueryButton'], globals: {
-		raw: { options: { enrich: false } }, enrich: false,
+		raw: { options: { enrich: false } }, enrich: false, countsDue: false, syncPending: () => {},
 		elEnrich: { title: '', classList: { toggle: (c, on) => { worn[on ? 'add' : 'delete'](c); } } },
 		el: () => text, ZGL10n: { loaded: () => true }, t: pageStrings('en-US'),
 		statusLine: () => {}, emit: msg => sent.push(msg),
@@ -13698,6 +13697,152 @@ check('one button queries the node metadata, and becomes the one that asks again
 	if (text.textContent !== 'Requery node metadata' || !worn.has('again')) throw new Error('after: ' + text.textContent);
 	page.queryMetadata();
 	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":true}') throw new Error('asking again');
+	// Rebuilt with a work nobody has asked about: the first query again, which
+	// asks about that one and leaves the cache its answers.
+	page.raw = { options: { enrich: true }, unasked: true };
+	page.syncQueryButton();
+	if (text.textContent !== 'Query node metadata' || worn.has('again')) throw new Error('a new work: ' + text.textContent);
+	page.queryMetadata();
+	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":false}') throw new Error('a new work, asked past the cache');
+});
+
+check('sizing by global citations waits for Rebuild with Autobuild off, and the query button does not', () => {
+	const sent = [];
+	let lit = null;
+	const page = liftPage({
+		functions: ['requestCounts', 'queryMetadata', 'queried', 'syncPending', 'scopeOptions', 'rebuildNow', 'syncEnabled', 'builtWith'],
+		globals: {
+			raw: { options: { recursive: false, includeExternal: false, openalexRefs: false, refStrings: false, enrich: false } },
+			enrich: false, countsDue: false, pending: false,
+			elAutobuild: { checked: false }, elSizeBy: { value: 'global' },
+			elRecursive: { checked: false }, elIncludeExternal: { checked: false },
+			elOpenAlexRefs: { checked: false }, elRefStrings: { checked: false },
+			elMinCites: {}, elHideGhostNames: {}, el: () => ({ classList: { toggle: () => {} } }),
+			elRebuild: { title: '', classList: { toggle: (c, on) => { lit = on; } } },
+			ZGL10n: { loaded: () => true }, t: id => id, statusLine: () => {},
+			syncQueryButton: () => {}, emit: msg => sent.push(msg),
+		},
+	});
+	page.requestCounts();
+	if (sent.length || !lit) throw new Error('waiting: ' + JSON.stringify([sent, lit]));
+	// A payload on the way does not take the choice back.
+	page.syncEnabled();
+	if (page.elSizeBy.value !== 'global') throw new Error('the choice was lost while it waited');
+	// Another size, and nothing waits any more.
+	page.elSizeBy.value = 'here';
+	page.requestCounts();
+	if (sent.length || lit) throw new Error('taken back: ' + JSON.stringify([sent, lit]));
+
+	page.elSizeBy.value = 'global';
+	page.requestCounts();
+	page.rebuildNow();
+	if (sent.length !== 1 || sent[0].type !== 'rebuild' || sent[0].lookup !== true) throw new Error('rebuilt: ' + JSON.stringify(sent));
+	if (page.elSizeBy.value !== 'global') throw new Error('the choice was lost to the build it asked for');
+	// Once: the next build asks nothing.
+	page.rebuildNow();
+	if (sent.pop().lookup !== false) throw new Error('a second build queried again');
+
+	// The button acts at once, and answers what the menu was waiting for.
+	sent.length = 0;
+	page.enrich = false;
+	page.requestCounts();
+	page.queryMetadata();
+	if (JSON.stringify(sent) !== '[{"type":"lookup","fresh":false}]' || lit) throw new Error('the button: ' + JSON.stringify([sent, lit]));
+
+	// With Autobuild on, so does the menu.
+	sent.length = 0;
+	page.elAutobuild.checked = true;
+	page.enrich = false;
+	page.requestCounts();
+	if (JSON.stringify(sent) !== '[{"type":"lookup","fresh":false}]') throw new Error('Autobuild on: ' + JSON.stringify(sent));
+	// Counts already there: nothing to fetch.
+	sent.length = 0;
+	page.raw.options.enrich = true;
+	page.requestCounts();
+	if (sent.length) throw new Error('asked for counts it has: ' + JSON.stringify(sent));
+});
+
+checkAlone('a rebuild puts back the names it has and asks OpenAlex nothing', async () => {
+	await l10nReady;
+	const paper = (key, id, doi) => fakeZoteroItem({
+		key, id, getAttachments: () => [], getCollections: () => [7],
+		getField: name => ({ title: 'Paper ' + key, DOI: doi }[name] || ''),
+	});
+	const papers = [paper('AAAAAAAA', 1, '10.5555/one')];
+	const later = paper('BBBBBBBB', 2, '10.5555/two');
+	stubLibrary({ 1: papers[0], 2: later });
+	stubCollections();
+	Zotero.Libraries = { get: () => ({ editable: true }) };
+	// A disk that keeps what is written to it.
+	const disk = {};
+	const { readJSON, writeJSON } = harnessIO;
+	harnessIO.readJSON = async (p) => {
+		if (!(p in disk)) throw new Error('no cache');
+		return JSON.parse(disk[p]);
+	};
+	harnessIO.writeJSON = async (p, data) => {
+		disk[p] = JSON.stringify(data);
+	};
+	let asked = [];
+	let down = false;
+	const realFetch = harnessFetch;
+	harnessFetch = async (url) => {
+		asked.push(decodeURIComponent(url));
+		if (down) throw new Error('offline');
+		return fakeOpenAlex([['1', 'one', 5], ['2', 'two', 6]].map(([n, doi, count]) => ({
+			id: 'https://openalex.org/W' + n, doi: 'https://doi.org/10.5555/' + doi, display_name: 'Work ' + doi,
+			publication_year: 2020, authorships: [], cited_by_count: count })))(url);
+	};
+	try {
+		const tab = await fakeLiveTab({ collection: liveCollection(papers) });
+		await tab.built();
+		await until('the first build letting go', () => tab.sent('zgSetProgress').pop() === null);
+		const pass = async (...msgs) => {
+			const from = tab.calls.length;
+			asked = [];
+			for (const msg of msgs) tab.emit(msg);
+			await tab.built(from);
+			await until('the pass letting go', () => tab.calls.slice(from).filter(c => c.fn === 'zgSetProgress').map(c => c.value).pop() === null);
+			const calls = tab.calls.slice(from);
+			const done = calls.filter(c => c.fn === 'zgSetData').pop().value;
+			return JSON.stringify([asked.length, done.unasked, done.items.map(i => (i.citedByGlobal == null ? null : i.citedByGlobal))]);
+		};
+		const rebuild = { type: 'rebuild', options: {}, lookup: false };
+		const expect = (what, got, want) => {
+			if (got !== want) throw new Error(what + ': ' + got + ', not ' + want);
+		};
+		expect('never queried', await pass(rebuild), '[0,true,[null]]');
+		// A request that failed leaves the work to ask about.
+		down = true;
+		expect('refused', await pass({ type: 'lookup', fresh: false }), '[1,true,[null]]');
+		down = false;
+		expect('queried', await pass({ type: 'lookup', fresh: false }), '[1,false,[5]]');
+		expect('rebuilt', await pass(rebuild), '[0,false,[5]]');
+
+		// A paper that arrived since: bare, and the only one asked about.
+		papers.push(later);
+		expect('a new paper', await pass(rebuild), '[0,true,[5,null]]');
+		expect('asked about', await pass({ type: 'lookup', fresh: false }), '[1,false,[5,6]]');
+
+		// Pressed while a build runs, the build ends in it and is not restarted.
+		const from = tab.calls.length;
+		expect('during a build', await pass(rebuild, { type: 'lookup', fresh: true }), '[1,false,[5,6]]');
+		const lines = tab.calls.slice(from).filter(c => c.fn === 'zgSetStatus' && c.value === 'Reading indexed text…');
+		if (lines.length !== 1) throw new Error(lines.length + ' builds for one');
+		if (tab.calls.slice(from).filter(c => c.fn === 'zgSetProgress' && c.value).pop().value.text !== 'Looking up works…') {
+			throw new Error('the bar never named the lookup');
+		}
+		expect('and only that one', await pass(rebuild), '[0,false,[5,6]]');
+
+		// Sizing by global citations waited for this build.
+		for (const p of Object.keys(disk)) delete disk[p];
+		expect('nothing kept', await pass(rebuild), '[0,true,[null,null]]');
+		expect('with the counts', await pass({ ...rebuild, lookup: true }), '[1,false,[5,6]]');
+	}
+	finally {
+		harnessFetch = realFetch;
+		Object.assign(harnessIO, { readJSON, writeJSON });
+	}
 });
 
 checkAlone('a lookup asked for again passes the cache, and loses no name it had', async () => {
@@ -13734,7 +13879,7 @@ checkAlone('a lookup asked for again passes the cache, and loses no name it had'
 			await until('the pass letting go', () => tab.calls.slice(from).filter(c => c.fn === 'zgSetProgress').map(c => c.value).pop() === null);
 			return done.external.map(x => x.key + '=' + x.title).join();
 		};
-		let got = await pass({ type: 'rebuild', options: { includeExternal: true, openalexRefs: true, enrich: true } });
+		let got = await pass({ type: 'rebuild', options: { includeExternal: true, openalexRefs: true }, lookup: true });
 		if (got !== 'doi:10.5555/ghost=First title') throw new Error('built: ' + got);
 
 		title = 'Second title';

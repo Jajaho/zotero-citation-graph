@@ -260,14 +260,20 @@ Two details that make the global mode readable rather than decorative:
   "not looked up" stays distinguishable from "never cited".
 - **Picking the mode is the request for the data.** The dropdown option used to be disabled until
   `query node metadata` had run, which told the user what they could not have and left them to find the
-  control that would allow it. It now runs the query. The distinction that
+  control that would allow it. It now runs the query, at once or, with Autobuild off, with the next
+  Rebuild. The distinction that
   matters is that the network is still only ever reached on a deliberate choice — one of two, now,
   instead of one.
 - **One button, not a switch.** It was a checkbox, and unticking it took the names off again, which
   nobody needs. Once it has run it reads *Requery node metadata*, with the arrows, and asks OpenAlex
   again: `fresh` in `runLookup()` writes the metadata cache without reading it, and a request that
-  fails leaves the names that were there. The tab remembers that it was queried (`options.enrich`),
-  so a rebuild names its nodes too, asking only about works the cache does not hold.
+  fails leaves the names that were there.
+- **A rebuild asks nothing.** The tab remembers that it was queried (`options.enrich`), so a rebuild
+  or a restored tab puts back the names the metadata cache holds, and stops there. Works it holds no
+  answer for stay bare (`unasked` in the payload), and the button reads *Query node metadata* again
+  and asks only about those. A work OpenAlex has no record of is never cached, so it counts as one of
+  them after every rebuild. The one build that does end in the query is one it was asked for during,
+  or one that sizing by global citations was waiting for (`entry.asking`).
 - **The lookup is a phase, not a rebuild.** It is the only scope option that derives nothing: no
   item joins or leaves the collection for it, and no edge is found or lost — it writes names and
   counts onto nodes that are already on screen. So pressing it runs phase 4 alone, over the build
