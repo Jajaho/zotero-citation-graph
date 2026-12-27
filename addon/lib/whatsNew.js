@@ -33,11 +33,13 @@ const NOTES = [
 			'"Query metadata" is now a button. The arrows beside it ask OpenAlex again for current titles and citation counts.',
 			'Rebuilding a graph no longer looks up new works by itself. Press the button when you want their titles.',
 			'"What\'s missing?" offers the same button while some works in it show only a DOI.',
+			'The even layout settles smoothly when the graph changes, instead of flying apart first.',
 		],
 		'de-DE': [
 			'„Metadaten abfragen“ ist jetzt eine Schaltfläche. Die Pfeile daneben fragen OpenAlex erneut nach aktuellen Titeln und Zitationszahlen.',
 			'Beim Neuaufbau eines Graphen werden neue Werke nicht mehr von selbst abgefragt. Ihre Titel kommen erst mit einem Klick auf die Schaltfläche.',
 			'„Was fehlt?“ bietet dieselbe Schaltfläche an, solange manche Werke dort nur eine DOI zeigen.',
+			'Das gleichmäßige Layout kommt sanft zur Ruhe, wenn sich der Graph ändert, statt erst auseinanderzufliegen.',
 		],
 	},
 	{
