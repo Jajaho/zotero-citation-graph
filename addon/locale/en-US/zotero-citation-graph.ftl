@@ -61,10 +61,14 @@ zotero-citation-graph-scope-external = Outside refs
 zotero-citation-graph-scope-external-hint = Show cited works that are not in this graph
 zotero-citation-graph-scope-min-cites = Cited by ≥
 zotero-citation-graph-scope-min-cites-hint = Hide outside references cited by fewer than this many of your papers
-zotero-citation-graph-scope-enrich = Query node metadata
+zotero-citation-graph-scope-enrich = Query metadata
 zotero-citation-graph-scope-enrich-hint = Look up citation counts, and titles and authors for outside references (uses the OpenAlex API)
-# The same button once it has been pressed.
-zotero-citation-graph-scope-enrich-again = Requery node metadata
+# Its tooltip once every work has been queried, and while a query runs.
+zotero-citation-graph-scope-enrich-done-hint = Every work in this graph has been queried. The arrows ask OpenAlex again.
+zotero-citation-graph-scope-enrich-running-hint = Asking OpenAlex…
+# The arrows beside it, and their tooltip before the first query.
+zotero-citation-graph-scope-enrich-again = Query all again
+zotero-citation-graph-scope-enrich-wait-hint = Available after the first query
 zotero-citation-graph-scope-enrich-again-hint = Ask OpenAlex again for current titles, authors and citation counts
 
 # Whether the names an outside reference already has are left off the canvas.
@@ -137,7 +141,7 @@ zotero-citation-graph-min-confidence-hint = Hide edges less certain than this. E
 zotero-citation-graph-color-edges-hint = Colour each edge by the strongest strategy that found it. Off, every edge is drawn in the same gray at the same width, however certain it is.
 zotero-citation-graph-edge-tips-hint = Name every strategy that found an edge, and its DOI, when the pointer rests on it. Off, edges are not hovered at all, so nothing follows the pointer across a dense graph.
 zotero-citation-graph-hide-isolated-hint = Leave out papers that have no edge left on the graph as it is filtered now.
-zotero-citation-graph-size-by-hint = What a node's size shows: how many papers here cite it, or how often it is cited worldwide (runs "Query node metadata").
+zotero-citation-graph-size-by-hint = What a node's size shows: how many papers here cite it, or how often it is cited worldwide (runs "Query metadata").
 zotero-citation-graph-color-by-hint = What a node's colour shows. The key underneath lists the colours on screen.
 zotero-citation-graph-rebuild-hint = Build the graph again from these items as they are now.
 # Worn by the same button while the panel is ahead of the graph, which only
@@ -150,7 +154,7 @@ zotero-citation-graph-strategy-title-match-hint = Titles of papers in this graph
 zotero-citation-graph-strategy-locator-match-hint = References that print no title and no DOI, matched by the journal, volume and page they do print. Untick to hide the edges only this strategy found.
 zotero-citation-graph-strategy-openalex-hint = The works OpenAlex lists as referenced by each paper. Untick to hide the edges only this strategy found.
 zotero-citation-graph-strategy-openalex-run = OpenAlex references
-zotero-citation-graph-strategy-openalex-run-hint = Ask OpenAlex which works each paper with a DOI cites, which finds references in PDFs that neither link nor print DOIs (uses the OpenAlex API; answers are cached for 30 days). The outside references it finds are named only with "Query node metadata" on.
+zotero-citation-graph-strategy-openalex-run-hint = Ask OpenAlex which works each paper with a DOI cites, which finds references in PDFs that neither link nor print DOIs (uses the OpenAlex API; answers are cached for 30 days). The outside references it finds are named only with "Query metadata" on.
 zotero-citation-graph-strategy-ref-strings-hint = Works named in your papers’ reference lists, read from the text of the entries themselves. Untick to hide the edges only this strategy found.
 zotero-citation-graph-strategy-ref-strings-run = Parsed references
 zotero-citation-graph-strategy-ref-strings-run-hint = Read every entry in your papers’ reference lists and add the works they name, including those with no DOI anywhere. Needs "Outside refs" to draw them. Works offline; it adds nodes rather than edges, so ticking it rebuilds.
@@ -609,7 +613,7 @@ zotero-citation-graph-gaps-add = Add to Zotero
 zotero-citation-graph-gaps-add-no-doi = No DOI to add this by
 zotero-citation-graph-gaps-mixed = across { $count } subfields
 zotero-citation-graph-gaps-more = +{ $count } more below the cut
-zotero-citation-graph-gaps-lookup-hint = Query node metadata to rank these by how specific each one is to your library rather than by count alone.
+zotero-citation-graph-gaps-lookup-hint = Query metadata to rank these by how specific each one is to your library rather than by count alone.
 
 ## Export: the canvas menu's two entries, the file picker they open, and the
 ## status line after it.
@@ -665,5 +669,5 @@ zotero-citation-graph-prefs-cache-cleared = Cleared { $size }.
 zotero-citation-graph-prefs-cache-failed = Could not clear the cache: { $message }
 
 zotero-citation-graph-prefs-openalex-heading = OpenAlex
-zotero-citation-graph-prefs-openalex-description = "Query node metadata" and "OpenAlex references" ask OpenAlex about the works in a graph. That works without a key, at about a tenth of the free daily allowance. A free key from openalex.org/settings/api lifts it to the full allowance.
+zotero-citation-graph-prefs-openalex-description = "Query metadata" and "OpenAlex references" ask OpenAlex about the works in a graph. That works without a key, at about a tenth of the free daily allowance. A free key from openalex.org/settings/api lifts it to the full allowance.
 zotero-citation-graph-prefs-openalex-key = API key

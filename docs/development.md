@@ -51,7 +51,7 @@ ticked in the panel. PDF DOI links in compressed object streams are read
 strategies are still toggled in the graph's own panel, which filters a graph that is already
 built rather than changing what gets derived.
 
-**The plugin can now reach the network, in exactly one place**: the **Query node metadata**
+**The plugin can now reach the network, in exactly one place**: the **Query metadata**
 button in the panel, which resolves outside references through OpenAlex. Nothing else makes a
 request. See [`external-references.md`](external-references.md).
 
@@ -66,7 +66,7 @@ knowing before reading the graph:
   titles it already holds, so a reference to something outside the collection is invisible to it
   by construction. That is a property of the strategy, not a bug.
 - **Offline they are labelled by DOI and nothing else**, because offline there is no metadata
-  behind a harvested DOI. Pressing **Query node metadata** resolves the top 500 (by local citation
+  behind a harvested DOI. Pressing **Query metadata** resolves the top 500 (by local citation
   count) through OpenAlex, after which they carry the same `Surname2013` citekey label as a real
   node, plus a title, authors and a global citation count in the tooltip. It is one batched
   request per 50 DOIs, works without an API key, and is the only network access the plugin makes.
@@ -207,7 +207,7 @@ four of your papers cite that the literature has cited ninety times outranks one
 that the world has cited forty-one thousand times — and the discount never cancels the count
 outright, so twelve citers still win whatever the fame.
 
-Before **Query node metadata** has run there is no fame to divide out, every gap is taken at face value, and
+Before **Query metadata** has run there is no fame to divide out, every gap is taken at face value, and
 the list is plainly "most cited here". That is the honest answer to the question asked without the
 counts, and the card's footer says so.
 
@@ -258,7 +258,7 @@ gap.
 - **The close button** in the card's head is core's own cross (`16/universal/x-8.svg`) with an
   `aria-label`; it is a toolbarbutton with no label, so without an image it drew nothing.
 - **The notice under the title** says why some rows are bare DOIs. It is there while the graph has
-  not been queried and a listed work has no title, and its button is the panel's **Query node
+  not been queried and a listed work has no title, and its button is the panel's **Query
   metadata**: same words, same `queryMetadata()` in the page. **Dismiss** puts it away until the list
   is next opened; with **Don't show this again** ticked, either button puts it away for good, in
   every graph (`extensions.zotero.zoteroCitationGraph.gapsNoticeDismissed`).
@@ -593,7 +593,7 @@ used to be three builds.
 those go through `requestRebuild()`, which is where the switch is read. A button is someone asking for the thing *now*, so Rebuild, *What's missing?* and the empty
 card's *include subcollections* call `rebuildNow()` and build regardless. Gating those would
 open an empty card beside a lit button, which is the feature not working rather than the feature
-waiting. **Query node metadata** is a button too, and asks at once. Sizing by *global citations* is a
+waiting. **Query metadata** is a button too, and asks at once. Sizing by *global citations* is a
 menu that needs the same query, so with the switch off it lights Rebuild and the build that follows
 runs the query (`countsDue`); the nodes keep their sizes until the counts are there. `npm test` holds the line, because a new checkbox wired straight to `rebuildNow()`
 would rebuild under someone who had switched exactly that off, and nothing on screen would say

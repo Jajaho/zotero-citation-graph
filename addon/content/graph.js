@@ -820,9 +820,13 @@
 	let elHideGhostNames = el('hide-ghost-names');
 	let elMinCites = el('min-cites');
 	let elEnrich = el('enrich');
+	let elEnrichAgain = el('enrich-again');
 	// Whether this tab has asked OpenAlex about its nodes. Ahead of the graph
 	// on screen while the answer is on its way: see queried().
 	let enrich = false;
+	// A query is out. Until chrome takes the progress bar down, which is how
+	// every pass ends, whether answered, failed or stopped.
+	let querying = false;
 	// Sizing by global citations was chosen with Autobuild off, and the query
 	// for its counts waits for Rebuild. See syncPending().
 	let countsDue = false;
@@ -1236,6 +1240,7 @@
 		catch (e) {
 			return;
 		}
+		if (!p) queryEnded();
 		showProgress(p);
 	};
 
@@ -1703,7 +1708,7 @@
 	}
 
 	/**
-	 * Ghost labels. After "query node metadata", an enriched ghost gets the same
+	 * Ghost labels. After "query metadata", an enriched ghost gets the same
 	 * Surname+Year citekey as a real node, so the two read alike and the graph
 	 * becomes legible without opening a tooltip.
 	 *
@@ -8117,7 +8122,7 @@
 
 	function syncEnabled() {
 		// "cited by ≥" is a filter over outside refs and has nothing to act on
-		// without them. "query node metadata" is NOT gated the same way: with ghosts
+		// without them. "query metadata" is NOT gated the same way: with ghosts
 		// off it still resolves the held items' own DOIs, and those counts are
 		// what "global citations" sizes the whole graph by.
 		//
@@ -8140,20 +8145,52 @@
 		syncQueryButton();
 	}
 
-	/** Whether "Query node metadata" has been answered for every work on screen.
+	/** Whether "Query metadata" has been answered for every work on screen.
 	 *  A rebuild asks OpenAlex nothing, so a work new to it makes this false. */
 	function queried() {
 		return !!(raw && raw.options && raw.options.enrich && !raw.unasked);
 	}
 
-	/** The one button, for the first query and for asking again. */
+	/** Whether there is any answer to ask for again. A count is what OpenAlex
+	 *  gives every work it knows, so one count is one answer. */
+	function answered() {
+		if (!raw || !raw.options || !raw.options.enrich) return false;
+		let counted = n => n.citedByGlobal !== null && n.citedByGlobal !== undefined;
+		return queried() || raw.items.some(counted) || (raw.external || []).some(counted);
+	}
+
+	/**
+	 * The two halves of the query button. The words ask about the works nobody
+	 * has asked about, the arrows about every work again, and each is greyed
+	 * while it has nothing to do. Greyed by aria-disabled and not `disabled`,
+	 * which would take the tooltip that says why, and the focus of whoever
+	 * just pressed it.
+	 */
 	function syncQueryButton() {
 		// The markup's English stays until the strings land; onReady calls again.
 		if (!ZGL10n.loaded()) return;
-		let again = queried();
-		elEnrich.classList.toggle('again', again);
-		el('enrich-text').textContent = t(again ? 'scope-enrich-again' : 'scope-enrich');
-		elEnrich.title = t(again ? 'scope-enrich-again-hint' : 'scope-enrich-hint');
+		let set = (button, live, hint) => {
+			button.setAttribute('aria-disabled', String(!live));
+			button.title = hint;
+		};
+		let done = queried();
+		let again = answered();
+		set(elEnrich, !querying && !done,
+			querying ? t('scope-enrich-running-hint') : done ? t('scope-enrich-done-hint') : t('scope-enrich-hint'));
+		set(elEnrichAgain, !querying && again,
+			querying ? t('scope-enrich-running-hint') : again ? t('scope-enrich-again-hint') : t('scope-enrich-wait-hint'));
+		elEnrichAgain.setAttribute('aria-label', t('scope-enrich-again'));
+	}
+
+	function queryEnded() {
+		if (!querying) return;
+		querying = false;
+		syncQueryButton();
+	}
+
+	/** A press, on whichever half. A greyed one is still a button: see above. */
+	function queryPressed(button, fresh) {
+		if (button.getAttribute('aria-disabled') !== 'true') queryMetadata(fresh);
 	}
 
 	/**
@@ -8249,14 +8286,14 @@
 			syncPending();
 			return;
 		}
-		queryMetadata();
+		queryMetadata(false);
 	}
 
 	/** The button's own path, which builds whatever the switch says. */
 	function rebuildNow() {
 		// The one query a rebuild runs: the counts the sizing menu is waiting for.
 		let lookup = countsDue;
-		if (lookup) enrich = true;
+		if (lookup) enrich = querying = true;
 		countsDue = false;
 		syncEnabled();
 		statusLine(t('status-rebuilding'));
@@ -8267,7 +8304,7 @@
 	}
 
 	/**
-	 * "Query node metadata": the panel's button, the same one on the notice over
+	 * "Query metadata": the panel's button, the same one on the notice over
 	 * the gap list (chrome calls it by its window name), and the sizing menu,
 	 * which has no global counts to size by without it.
 	 *
@@ -8275,18 +8312,19 @@
 	 * no edge is found or lost -- so it is not a rebuild: chrome runs it as one
 	 * phase over the graph already on screen, which is what lets the layout
 	 * survive it. Being a button it acts at once whatever Autobuild says; the
-	 * menu is a control, and asks the switch first. Over a graph that has been
-	 * queried it asks OpenAlex again, past the cache.
+	 * menu is a control, and asks the switch first. `fresh` is the arrows beside
+	 * it: every work again, past the cache.
 	 */
-	function queryMetadata() {
+	function queryMetadata(fresh) {
 		enrich = true;
+		querying = true;
 		countsDue = false;
 		syncEnabled();
 		syncPending();
 		statusLine(t('status-looking-up'));
-		emit({ type: 'lookup', fresh: queried() });
+		emit({ type: 'lookup', fresh });
 	}
-	window.zgQueryMetadata = queryMetadata;
+	window.zgQueryMetadata = () => queryMetadata(false);
 
 	// Ticks the box the panel already owns rather than sending a scope of its
 	// own, so the control and the shortcut to it cannot drift apart.
@@ -8304,7 +8342,8 @@
 	el('openalex-refs-dot').style.background = viaColor('openalex');
 	elRefStrings.addEventListener('change', requestRebuild);
 	el('ref-strings-dot').style.background = viaColor('ref-strings');
-	elEnrich.addEventListener('click', queryMetadata);
+	elEnrich.addEventListener('click', () => queryPressed(elEnrich, false));
+	elEnrichAgain.addEventListener('click', () => queryPressed(elEnrichAgain, true));
 	elRebuild.addEventListener('click', rebuildNow);
 	/**
 	 * Turning it on is a request to be up to date, so a panel that had run
@@ -8767,7 +8806,7 @@
 	// The same two the canvas menu's rows wear.
 	elGapsToggle.appendChild(Icons.svg('gaps'));
 	elExportMenu.appendChild(Icons.svg('export'));
-	elEnrich.prepend(Icons.svg('refresh'));
+	elEnrichAgain.appendChild(Icons.svg('refresh'));
 	elIsoChipClear.appendChild(Icons.svg('clear'));
 	elSearchMode.appendChild(Icons.svg('magnifier'));
 	elSearchMode.appendChild(Icons.svg('chevron-6'));

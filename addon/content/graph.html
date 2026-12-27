@@ -200,12 +200,17 @@
 							     "outside refs": with ghosts off it still has the held
 							     items' own DOIs to look up, which is where the global
 							     citation counts come from. Here rather than under graph
-							     display because what it fetches is what a node IS. Once
-							     it has run it is the same button asking again, and says
-							     so: see syncQueryButton() in graph.js. -->
+							     display because what it fetches is what a node IS. The
+							     words ask about works nobody has asked about yet, the
+							     arrows about all of them again. Both are always there,
+							     greyed while they have nothing to do: see
+							     syncQueryButton() in graph.js. -->
+							<div id="enrich-pair" role="group">
 							<button id="enrich" type="button" data-zg-title="scope-enrich-hint" title="Look up citation counts, and titles and authors for outside works (uses the OpenAlex API)">
-								<span id="enrich-text" data-zg-str="scope-enrich">Query node metadata</span>
+								<span data-zg-str="scope-enrich">Query metadata</span>
 							</button>
+							<button id="enrich-again" type="button" aria-disabled="true" aria-label="Query all again" title="Available after the first query"></button>
+							</div>
 						</div>
 
 						<!-- Filters. Each one is a mask over the held items, and they stack:
@@ -264,11 +269,11 @@
 								<span data-zg-str="scope-hide-external-names">Hide outside names</span>
 							</label>
 							<!-- Applies to outside refs as well as held items. "global citations"
-							     needs the counts "query node metadata" fetches, so picking it
+							     needs the counts "query metadata" fetches, so picking it
 							     runs that, rather than sitting here greyed out: the user asked
 							     for the sizing, not for a lecture about a prerequisite. The
 							     lookup is still never entered on its own. -->
-							<label data-zg-title="size-by-hint" title="What a node's size shows: how many papers here cite it, or how often it is cited worldwide (runs &quot;Query node metadata&quot;).">
+							<label data-zg-title="size-by-hint" title="What a node's size shows: how many papers here cite it, or how often it is cited worldwide (runs &quot;Query metadata&quot;).">
 								<span data-zg-str="size-by">Size</span>
 								<select id="size-by">
 									<option value="here" data-zg-str="size-by-here">Cited here</option>

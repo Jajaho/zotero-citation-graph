@@ -282,7 +282,7 @@ function ensure(entry) {
 }
 
 /**
- * Why some rows are bare DOIs, and the panel's own "Query node metadata" to
+ * Why some rows are bare DOIs, and the panel's own "Query metadata" to
  * change it.
  *
  * Names come from the network, so opening the list must not fetch them by

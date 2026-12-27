@@ -202,7 +202,7 @@ wire. This is not pedantry — see Part 4.
 
 ### Fetching a name and drawing one are two switches
 
-**Query node metadata** decides whether a ghost is *given* a name; `hide outside names`
+**Query metadata** decides whether a ghost is *given* a name; `hide outside names`
 decides whether the one it has is *drawn* on the canvas. They are deliberately not the same
 question. The first reaches the network and rebuilds nothing; the second reaches
 nothing at all — the panel checkbox is read by the label pass in `placeLabel()`, so
@@ -259,18 +259,19 @@ Two details that make the global mode readable rather than decorative:
 - **Unknown is not zero.** Anything without a resolved count sizes to a fixed small value, so
   "not looked up" stays distinguishable from "never cited".
 - **Picking the mode is the request for the data.** The dropdown option used to be disabled until
-  `query node metadata` had run, which told the user what they could not have and left them to find the
+  `query metadata` had run, which told the user what they could not have and left them to find the
   control that would allow it. It now runs the query, at once or, with Autobuild off, with the next
   Rebuild. The distinction that
   matters is that the network is still only ever reached on a deliberate choice — one of two, now,
   instead of one.
-- **One button, not a switch.** It was a checkbox, and unticking it took the names off again, which
-  nobody needs. Once it has run it reads *Requery node metadata*, with the arrows, and asks OpenAlex
-  again: `fresh` in `runLookup()` writes the metadata cache without reading it, and a request that
+- **Two buttons, not a switch.** It was a checkbox, and unticking it took the names off again, which
+  nobody needs. The words ask about works nobody has asked about yet; the arrows joined to them ask
+  about every work again. Both are always there, greyed while they have nothing to do or a query is
+  running, so the pair never changes size. The arrows send `fresh`: in `runLookup()` writes the metadata cache without reading it, and a request that
   fails leaves the names that were there.
 - **A rebuild asks nothing.** The tab remembers that it was queried (`options.enrich`), so a rebuild
   or a restored tab puts back the names the metadata cache holds, and stops there. Works it holds no
-  answer for stay bare (`unasked` in the payload), and the button reads *Query node metadata* again
+  answer for stay bare (`unasked` in the payload), and *Query metadata* is live again
   and asks only about those. A work OpenAlex has no record of is never cached, so it counts as one of
   them after every rebuild. The one build that does end in the query is one it was asked for during,
   or one that sizing by global citations was waiting for (`entry.asking`).

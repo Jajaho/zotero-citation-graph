@@ -1929,7 +1929,7 @@ function ghostKeysOf(state) {
  * work has when a PDF links it, so a work cited through both is one ghost
  * cited twice rather than two ghosts cited once each.
  *
- * Only ever run by the lookup, because it reads names: with "query node
+ * Only ever run by the lookup, because it reads names: with "query
  * metadata" off an OpenAlex reference stays exactly what the strategy found.
  * The metadata moves with the node, since names are keyed like nodes.
  */
@@ -2220,7 +2220,7 @@ function pushData(entry, state, meta, options = entry.options) {
 			? { key: scope.collection.key, name: scope.collection.name }
 			: null,
 		options,
-		// Whether "Query node metadata" still has something to ask about.
+		// Whether "Query metadata" still has something to ask about.
 		unasked: state.unasked !== false,
 		// citedByGlobal is folded in rather than carried on the item objects
 		// themselves, so the adapter's output stays exactly what the CLI sees.

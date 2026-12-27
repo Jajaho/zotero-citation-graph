@@ -9149,7 +9149,10 @@ check('autobuild gates the controls that build by themselves, and no button', ()
 	if (!js.includes("elRebuild.addEventListener('click', rebuildNow);")) {
 		throw new Error('the Rebuild button no longer builds unconditionally');
 	}
-	if (!js.includes("elEnrich.addEventListener('click', queryMetadata);")) throw new Error('the query button is not wired');
+	if (!js.includes("elEnrich.addEventListener('click', () => queryPressed(elEnrich, false));")
+		|| !js.includes("elEnrichAgain.addEventListener('click', () => queryPressed(elEnrichAgain, true));")) {
+		throw new Error('the query buttons are not wired');
+	}
 	// The two that tick a prerequisite on their way: the gap list, which has
 	// nothing to list without outside refs, and the empty card.
 	for (const [name, tick] of [
@@ -13712,7 +13715,7 @@ check('a gap list with untitled works says so, and offers the lookup until told 
 
 	// The panel's button, in the panel's words.
 	const query = box.querySelector('.zg-gaps-notice-query');
-	if (query.textContent !== 'Query node metadata') throw new Error('the button reads ' + query.textContent);
+	if (query.textContent !== 'Query metadata') throw new Error('the button reads ' + query.textContent);
 	query.fire('click', {});
 	if (JSON.stringify(sent) !== '[{"type":"query-metadata"}]') throw new Error(JSON.stringify(sent));
 	if (KEY in prefs) throw new Error('remembered without being asked to');
@@ -13745,35 +13748,48 @@ check('a gap list with untitled works says so, and offers the lookup until told 
 	if (!notice.hidden) throw new Error('shown again');
 });
 
-check('one button queries the node metadata, and becomes the one that asks again', () => {
-	const html = fs.readFileSync(path.join(addonDir, 'content/graph.html'), 'utf8');
-	if (!/<button id="enrich" type="button"/.test(html) || /id="enrich"[^>]*checkbox/.test(html)) throw new Error('not a button');
+check('the query button asks about new works, and the arrows beside it about all of them again', () => {
 	const sent = [];
-	const text = { textContent: '' };
-	const worn = new Set();
-	const page = liftPage({ functions: ['queryMetadata', 'queried', 'syncQueryButton'], globals: {
-		raw: { options: { enrich: false } }, enrich: false, countsDue: false, syncPending: () => {},
-		elEnrich: { title: '', classList: { toggle: (c, on) => { worn[on ? 'add' : 'delete'](c); } } },
-		el: () => text, ZGL10n: { loaded: () => true }, t: pageStrings('en-US'),
+	const button = () => ({
+		title: '', at: {},
+		setAttribute(k, v) { this.at[k] = v; },
+		getAttribute(k) { return this.at[k]; },
+		live() { return this.at['aria-disabled'] === 'false'; },
+	});
+	const words = button();
+	const arrows = button();
+	const page = liftPage({ functions: ['queryMetadata', 'queried', 'answered', 'syncQueryButton', 'queryEnded', 'queryPressed'], globals: {
+		raw: { options: { enrich: false }, items: [{}], external: [] }, enrich: false, querying: false, countsDue: false,
+		syncPending: () => {}, elEnrich: words, elEnrichAgain: arrows,
+		ZGL10n: { loaded: () => true }, t: pageStrings('en-US'),
 		statusLine: () => {}, emit: msg => sent.push(msg),
 	} });
 	page.syncEnabled = page.syncQueryButton;
-	page.queryMetadata();
-	// Until the answer lands it is still the first query.
+	const expect = (when, w, a) => {
+		page.syncQueryButton();
+		if (words.live() !== w || arrows.live() !== a) throw new Error(when + ': ' + words.live() + ', ' + arrows.live());
+	};
+	expect('never queried', true, false);
+	if (!/first query/.test(arrows.title)) throw new Error('nothing says why: ' + arrows.title);
+	page.queryPressed(arrows, true);
+	if (sent.length) throw new Error('the greyed arrows asked');
+	page.queryPressed(words, false);
 	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":false}' || !page.enrich) throw new Error('the first query');
-	if (text.textContent !== 'Query node metadata' || worn.has('again')) throw new Error('before: ' + text.textContent);
-	page.raw = { options: { enrich: true } };
-	page.syncQueryButton();
-	if (text.textContent !== 'Requery node metadata' || !worn.has('again')) throw new Error('after: ' + text.textContent);
-	page.queryMetadata();
+	expect('running', false, false);
+	page.queryPressed(words, false);
+	if (sent.length) throw new Error('asked twice');
+	// Failed or stopped before anything was answered: still the first query.
+	page.queryEnded();
+	page.raw = { options: { enrich: true }, unasked: true, items: [{}], external: [{ citedByGlobal: null }] };
+	expect('no answer', true, false);
+	page.raw = { options: { enrich: true }, items: [{ citedByGlobal: 3 }], external: [] };
+	expect('queried', false, true);
+	page.queryPressed(arrows, true);
 	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":true}') throw new Error('asking again');
-	// Rebuilt with a work nobody has asked about: the first query again, which
-	// asks about that one and leaves the cache its answers.
-	page.raw = { options: { enrich: true }, unasked: true };
-	page.syncQueryButton();
-	if (text.textContent !== 'Query node metadata' || worn.has('again')) throw new Error('a new work: ' + text.textContent);
-	page.queryMetadata();
-	if (JSON.stringify(sent.pop()) !== '{"type":"lookup","fresh":false}') throw new Error('a new work, asked past the cache');
+	// Rebuilt with a work nobody has asked about: either question can be asked.
+	page.queryEnded();
+	page.raw = { options: { enrich: true }, unasked: true, items: [{ citedByGlobal: 3 }, {}], external: [] };
+	expect('a new work', true, true);
 });
 
 check('sizing by global citations waits for Rebuild with Autobuild off, and the query button does not', () => {
@@ -13816,7 +13832,7 @@ check('sizing by global citations waits for Rebuild with Autobuild off, and the 
 	sent.length = 0;
 	page.enrich = false;
 	page.requestCounts();
-	page.queryMetadata();
+	page.queryMetadata(false);
 	if (JSON.stringify(sent) !== '[{"type":"lookup","fresh":false}]' || lit) throw new Error('the button: ' + JSON.stringify([sent, lit]));
 
 	// With Autobuild on, so does the menu.

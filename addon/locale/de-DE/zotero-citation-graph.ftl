@@ -33,9 +33,12 @@ zotero-citation-graph-scope-external = Externe Referenzen
 zotero-citation-graph-scope-external-hint = Zitierte Arbeiten anzeigen, die nicht in diesem Graphen sind
 zotero-citation-graph-scope-min-cites = Zitiert von ≥
 zotero-citation-graph-scope-min-cites-hint = Externe Referenzen ausblenden, die von weniger als so vielen deiner Einträge zitiert werden
-zotero-citation-graph-scope-enrich = Knotenmetadaten abfragen
+zotero-citation-graph-scope-enrich = Metadaten abfragen
 zotero-citation-graph-scope-enrich-hint = Zitationszahlen sowie Titel und Autoren externer Referenzen nachschlagen (nutzt die OpenAlex-API)
-zotero-citation-graph-scope-enrich-again = Knotenmetadaten erneut abfragen
+zotero-citation-graph-scope-enrich-done-hint = Alle Arbeiten in diesem Graphen wurden abgefragt. Die Pfeile fragen OpenAlex erneut.
+zotero-citation-graph-scope-enrich-running-hint = OpenAlex wird abgefragt…
+zotero-citation-graph-scope-enrich-again = Alle erneut abfragen
+zotero-citation-graph-scope-enrich-wait-hint = Nach der ersten Abfrage verfügbar
 zotero-citation-graph-scope-enrich-again-hint = OpenAlex erneut nach aktuellen Titeln, Autoren und Zitationszahlen fragen
 
 zotero-citation-graph-scope-hide-external-names = Externe Namen ausblenden
@@ -103,7 +106,7 @@ zotero-citation-graph-min-confidence-hint = Kanten ausblenden, die unsicherer si
 zotero-citation-graph-color-edges-hint = Jede Kante in der Farbe der stärksten Strategie zeichnen, die sie gefunden hat. Aus: Jede Kante wird im selben Grau und in derselben Breite gezeichnet, egal wie sicher sie ist.
 zotero-citation-graph-edge-tips-hint = Jede Strategie, die eine Kante gefunden hat, und ihre DOI nennen, sobald der Zeiger darauf ruht. Aus werden Kanten gar nicht erst überfahren, sodass in einem dichten Graphen nichts dem Zeiger hinterherläuft.
 zotero-citation-graph-hide-isolated-hint = Einträge weglassen, die im aktuell gefilterten Graphen keine Kante mehr haben.
-zotero-citation-graph-size-by-hint = Was die Größe eines Knotens zeigt: wie viele Einträge hier ihn zitieren oder wie oft er weltweit zitiert wird (führt „Knotenmetadaten abfragen“ aus).
+zotero-citation-graph-size-by-hint = Was die Größe eines Knotens zeigt: wie viele Einträge hier ihn zitieren oder wie oft er weltweit zitiert wird (führt „Metadaten abfragen“ aus).
 zotero-citation-graph-color-by-hint = Was die Farbe eines Knotens zeigt. Die Legende darunter listet die sichtbaren Farben.
 zotero-citation-graph-rebuild-hint = Den Graphen aus diesen Einträgen in ihrem jetzigen Stand neu aufbauen.
 zotero-citation-graph-rebuild-pending-hint = Die Optionen haben sich geändert, seit dieser Graph aufgebaut wurde. Ihn aus diesen Einträgen in ihrem jetzigen Stand neu aufbauen.
@@ -114,7 +117,7 @@ zotero-citation-graph-strategy-title-match-hint = Titel von Einträgen dieses Gr
 zotero-citation-graph-strategy-locator-match-hint = Literaturangaben ohne Titel und ohne DOI, erkannt an Zeitschrift, Band und Seite, die sie sehr wohl nennen. Abwählen blendet die Kanten aus, die nur diese Strategie gefunden hat.
 zotero-citation-graph-strategy-openalex-hint = Die Werke, die OpenAlex als von einem Eintrag zitiert führt. Abwählen blendet die Kanten aus, die nur diese Strategie gefunden hat.
 zotero-citation-graph-strategy-openalex-run = OpenAlex-Referenzen
-zotero-citation-graph-strategy-openalex-run-hint = OpenAlex fragen, welche Arbeiten jeder Eintrag mit DOI zitiert. So findet sich auch die Literatur von PDFs, die keine DOIs verlinken oder abdrucken (nutzt die OpenAlex-API; Antworten werden 30 Tage zwischengespeichert). Die externen Referenzen, die dabei gefunden werden, bekommen nur mit „Knotenmetadaten abfragen“ einen Namen.
+zotero-citation-graph-strategy-openalex-run-hint = OpenAlex fragen, welche Arbeiten jeder Eintrag mit DOI zitiert. So findet sich auch die Literatur von PDFs, die keine DOIs verlinken oder abdrucken (nutzt die OpenAlex-API; Antworten werden 30 Tage zwischengespeichert). Die externen Referenzen, die dabei gefunden werden, bekommen nur mit „Metadaten abfragen“ einen Namen.
 zotero-citation-graph-strategy-ref-strings-hint = Arbeiten, die in den Literaturverzeichnissen deiner Texte genannt werden, aus dem Text der Einträge selbst gelesen. Abwählen, um die Kanten auszublenden, die nur diese Strategie gefunden hat.
 zotero-citation-graph-strategy-ref-strings-run = Literaturangaben lesen
 zotero-citation-graph-strategy-ref-strings-run-hint = Jeden Eintrag in den Literaturverzeichnissen deiner Texte lesen und die genannten Arbeiten aufnehmen – auch die ganz ohne DOI. Zum Anzeigen ist „Externe Referenzen“ nötig. Funktioniert offline; es entstehen neue Knoten statt nur Kanten, daher wird beim Ankreuzen neu gebaut.
@@ -483,7 +486,7 @@ zotero-citation-graph-gaps-add = Zu Zotero hinzufügen
 zotero-citation-graph-gaps-add-no-doi = Keine DOI, über die sich das hinzufügen ließe
 zotero-citation-graph-gaps-mixed = über { $count } Teilgebiete verteilt
 zotero-citation-graph-gaps-more = +{ $count } weitere unterhalb der Grenze
-zotero-citation-graph-gaps-lookup-hint = Knotenmetadaten abfragen, um diese danach zu sortieren, wie spezifisch sie für deine Bibliothek sind, statt nur nach Anzahl.
+zotero-citation-graph-gaps-lookup-hint = Metadaten abfragen, um diese danach zu sortieren, wie spezifisch sie für deine Bibliothek sind, statt nur nach Anzahl.
 
 ## Export: die zwei Einträge im Menü der Zeichenfläche, der Dateidialog und die
 ## Statuszeile danach.
@@ -529,5 +532,5 @@ zotero-citation-graph-prefs-cache-cleared = { $size } freigegeben.
 zotero-citation-graph-prefs-cache-failed = Der Cache konnte nicht geleert werden: { $message }
 
 zotero-citation-graph-prefs-openalex-heading = OpenAlex
-zotero-citation-graph-prefs-openalex-description = „Knotenmetadaten abfragen“ und „OpenAlex-Referenzen“ fragen OpenAlex nach den Arbeiten eines Graphen. Das geht ohne Schlüssel, mit etwa einem Zehntel des kostenlosen Tageskontingents. Ein kostenloser Schlüssel von openalex.org/settings/api hebt es auf das volle Kontingent.
+zotero-citation-graph-prefs-openalex-description = „Metadaten abfragen“ und „OpenAlex-Referenzen“ fragen OpenAlex nach den Arbeiten eines Graphen. Das geht ohne Schlüssel, mit etwa einem Zehntel des kostenlosen Tageskontingents. Ein kostenloser Schlüssel von openalex.org/settings/api hebt es auf das volle Kontingent.
 zotero-citation-graph-prefs-openalex-key = API-Schlüssel
