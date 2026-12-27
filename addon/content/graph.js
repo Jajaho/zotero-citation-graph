@@ -3655,13 +3655,17 @@
 				// cameraTaken().
 				.onZoom(() => { if (canvasHeld) cameraTaken(); })
 
-				.d3VelocityDecay(VELOCITY_DECAY);
+				.d3VelocityDecay(layoutDecay());
 
 			// d3 re-initialises every registered force whenever the node array
 			// is replaced, so these pick up new nodes and new radii on their
 			// own and only ever need registering once.
 			fg.d3Force('centerPull', centerPull());
 			fg.d3Force('groupPull', groupPull());
+			// After every force it limits, and before collision, which
+			// perfEngine() registers: that one resolves the positions the
+			// limited speeds lead to.
+			fg.d3Force('speedLimit', speedLimit());
 			// Collision and the cooling schedule both come from PERF, which
 			// chrome may have set before there was an engine to set them on --
 			// so they are pushed here rather than assumed to be defaults.
@@ -4132,6 +4136,39 @@
 	}
 
 	/**
+	 * How far a node may travel in one tick of the even layout, per square root
+	 * of the node count. The disc's radius grows with that same root (about 26
+	 * units of it), so a graph of any size crosses itself in the same twenty-odd
+	 * ticks and a big one is not left half unfolded.
+	 *
+	 * CHARGE is a 1/r force: two papers a few units apart -- a new one lands
+	 * wherever d3 first puts it, on top of others -- threw each other hundreds
+	 * of units in one tick, and the whole graph after them. A limit takes the
+	 * throw out and leaves where the layout settles alone, since nothing near
+	 * rest moves this fast.
+	 */
+	const MAX_STEP = 1.2;
+
+	function speedLimit() {
+		let nodes = [];
+		function force() {
+			if (classic()) return;
+			// d3 damps a velocity before it adds it to the position.
+			let max = MAX_STEP * Math.sqrt(nodes.length) / (1 - layoutDecay());
+			for (let n of nodes) {
+				let v = Math.hypot(n.vx, n.vy);
+				if (v <= max) continue;
+				n.vx *= max / v;
+				n.vy *= max / v;
+			}
+		}
+		force.initialize = ns => {
+			nodes = ns;
+		};
+		return force;
+	}
+
+	/**
 	 * Pull every grouped node to the point its group was planted at.
 	 *
 	 * Measured in PULLs, so the slider keeps its meaning against the stiff
@@ -4171,7 +4208,7 @@
 	 *
 	 * In slider units, so a node feels at most PULL -- no more than the centre
 	 * pull every other node is settling under. A spring on its own, at the
-	 * engine's velocity decay of 0.3, diverges past about 4.9 per tick
+	 * classic layout's velocity decay of 0.3, diverges past about 4.9 per tick
 	 * instead of ringing down onto the flag; this keeps well short of that.
 	 * Capped on the sum rather than on the slider, because it is the sum a node
 	 * caught by several anchors feels.
@@ -4530,6 +4567,8 @@
 	function applyCenterPull() {
 		elCenterValue.textContent = centerScale().toFixed(2);
 		if (!fg) return;
+		// How stiff the layout is, and so how much damping it needs.
+		undamp();
 		reheat();
 	}
 
@@ -4539,6 +4578,7 @@
 		if (!fg) return;
 		fg.d3Force('charge').strength(charge());
 		fg.d3Force('link').distance(linkDistance);
+		undamp();
 		reheat();
 	}
 
@@ -4573,7 +4613,7 @@
 	 *  both ways a drag can end -- a damping left on would hold the graph still
 	 *  for every gesture after it. */
 	function undamp() {
-		if (fg) fg.d3VelocityDecay(VELOCITY_DECAY);
+		if (fg) fg.d3VelocityDecay(layoutDecay());
 	}
 
 	/** The pin pull prices links, so it takes the same route the edge pull
@@ -6642,17 +6682,38 @@
 	 *  it reads as the picture coming apart in your hand. */
 	const DRAG_ENERGY_DEFAULT = 0.2;
 
-	/** The layout's own velocity decay, as the engine is set up with it. */
+	/** force-graph's own velocity decay, which the classic layout runs at. */
 	const VELOCITY_DECAY = 0.3;
+
+	/**
+	 * The even layout's. PULL and CHARGE are forty times stiffer than what 0.3
+	 * was picked for: at 0.3 a node overshot its place and came back every four
+	 * or five ticks, neighbours fed each other's swings, and any reheat blew a
+	 * settled graph apart before it cooled. The forces are the same, so they
+	 * balance in the same places. More than this and the links run out of
+	 * ticks to gather their papers in.
+	 */
+	const EVEN_DECAY = 0.7;
+
+	/**
+	 * The velocity decay the layout on screen runs at. Turned up, the centre
+	 * pull packs the disc tighter and every force in it gets stiffer by the
+	 * same factor, so what a node keeps of its velocity is divided by it.
+	 */
+	function layoutDecay() {
+		if (classic()) return VELOCITY_DECAY;
+		return 1 - (1 - EVEN_DECAY) / Math.max(1, centerScale());
+	}
 
 	/**
 	 * The velocity decay a drag runs at. A node keeps (1 - d) of its velocity
 	 * per tick, so under a sustained force it settles at a speed of (1 - d) / d
 	 * -- which is why the far end is 1 and not something short of it: at 1 the
 	 * velocity is spent every tick and nothing but the carried node travels.
+	 * Never looser than the layout itself, or a drag would set it ringing.
 	 */
 	function dragDecay() {
-		return VELOCITY_DECAY + (1 - VELOCITY_DECAY) * (1 - dragEnergy());
+		return Math.max(layoutDecay(), VELOCITY_DECAY + (1 - VELOCITY_DECAY) * (1 - dragEnergy()));
 	}
 
 	/** force-graph's own alpha target while a node is dragged, and so the alpha

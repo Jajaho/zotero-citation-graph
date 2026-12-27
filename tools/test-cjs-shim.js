@@ -7247,6 +7247,76 @@ check('switching the hold off inside a settle does not leave the layout unable t
 });
 
 /**
+ * The even layout's forces are stiff, and at force-graph's own velocity decay
+ * they rang: any reheat blew a settled graph apart before it cooled, and at the
+ * top of the centre slider it diverged outright. Run here on d3's integration
+ * and an exact many-body sum, with the page's own pull, charge, damping and
+ * limit.
+ */
+check('a reheat does not blow the even layout apart, at any centre pull', () => {
+	const nodes = [];
+	const page = liftPage({
+		functions: ['classic', 'charge', 'centerScale', 'centerPull', 'speedLimit', 'layoutDecay'],
+		consts: ['PULL', 'CHARGE', 'CLASSIC', 'MAX_STEP', 'VELOCITY_DECAY', 'EVEN_DECAY'],
+		globals: { elLayout: { value: 'even' }, elCenterPull: { value: '1' }, groupOf: new Map(), lastAlpha: null },
+	});
+	const pull = page.centerPull();
+	const limit = page.speedLimit();
+	// d3's own cooling: 300 ticks from 1 down to 0.001.
+	const cool = 1 - Math.pow(0.001, 1 / 300);
+	const anneal = () => {
+		pull.initialize(nodes);
+		limit.initialize(nodes);
+		let peak = 0;
+		for (let alpha = 1 - cool; alpha > 0.001; alpha *= 1 - cool) {
+			const k = page.charge() * alpha;
+			for (const a of nodes) {
+				for (const b of nodes) {
+					if (a === b) continue;
+					const dx = b.x - a.x;
+					const dy = b.y - a.y;
+					let l = dx * dx + dy * dy;
+					if (l < 1) l = Math.sqrt(l);
+					a.vx += dx * k / l;
+					a.vy += dy * k / l;
+				}
+			}
+			pull(alpha);
+			limit(alpha);
+			let sum = 0;
+			for (const n of nodes) {
+				n.x += n.vx *= 1 - page.layoutDecay();
+				n.y += n.vy *= 1 - page.layoutDecay();
+				sum += n.vx * n.vx + n.vy * n.vy;
+			}
+			peak = Math.max(peak, Math.sqrt(sum / nodes.length));
+		}
+		return peak;
+	};
+	const add = (x, y) => nodes.push({ id: 'n' + nodes.length, x, y, vx: 0, vy: 0 });
+	// Where d3 puts nodes that have no position yet.
+	for (let i = 0; i < 60; i++) {
+		const r = 10 * Math.sqrt(0.5 + i);
+		const a = i * Math.PI * (3 - Math.sqrt(5));
+		add(r * Math.cos(a), r * Math.sin(a));
+	}
+	const radius = () => Math.max(...nodes.map(n => Math.hypot(n.x, n.y)));
+	const within = (what, got, most) => {
+		if (!(got <= most)) throw new Error(what + ' moved the papers ' + got.toFixed(1) + ' units in a tick, over ' + most);
+	};
+	within('a first layout', anneal(), 10);
+	const settled = radius();
+	within('a reheat that changes nothing', anneal(), 2);
+	add(nodes[0].x + 0.5, nodes[0].y);
+	within('a paper added on top of another', anneal(), 4);
+	for (const v of ['2', '3', '1']) {
+		page.elCenterPull.value = v;
+		within('centre pull at ' + v, anneal(), 10);
+	}
+	if (Math.abs(radius() / settled - 1) > 0.1) throw new Error('the layout came back a different size');
+});
+
+/**
  * pinnedByUser() discounts the node a press is carrying, because force-graph
  * fixes it from the moment the button goes down. Only the LEFT button does
  * that, and only its release clears the record -- but every press was

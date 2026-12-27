@@ -825,6 +825,19 @@ lose: papers stop sitting near what they cite. At 0 the orphans drift off again,
 which is the honest answer to asking for no centre pull; turned up, the whole
 graph gathers into a tighter disc.
 
+Forces this stiff need more damping than force-graph's velocity decay of 0.3. At 0.3
+a node overshot its place and swung back every four or five ticks, its neighbours fed
+the swing, and any reheat blew a settled graph apart before it cooled; at a centre pull
+of 3 it left for 10^12 units. So the even layout runs at `EVEN_DECAY` (0.7), and
+`layoutDecay()` takes it further as the centre pull goes above 1. `speedLimit()` caps
+what is left: a paper that lands on top of another feels a 1/r charge at almost no
+distance, and may now travel at most `MAX_STEP` × √n units a tick. Measured in headless
+Firefox on 250 synthetic papers, as RMS movement per tick at its peak: 117 before and 3
+now for a reheat that changes nothing, 141 and 15 for 12 papers added. The graph is
+still 60 to 80 ticks in rather than 125 to 130. The price is a little evenness and
+slightly longer links right after a first build (Clark–Evans R 1.68, was 1.78), most of
+which the next reheat makes up. The classic layout keeps 0.3 and has no limit.
+
 **`layout`** picks between that even layout and **classic**, the one before
 0.79.0: `CLASSIC` in `graph.js` holds its numbers (pull 0.02 on linked papers,
 0.15 on orphans, charge −30, links 30 long), grouped papers skip the centre pull
